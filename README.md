@@ -1,4 +1,5 @@
 RF Classroom Clicker "BV1"
+==========================
 
 ("budget version", version 1)
 
@@ -37,6 +38,7 @@ Teacher console Controls:
   - Clear all
   - Clear first (use to implement "press button if you want to ask a question" functionality)
   - Setup (used to enter setup mode)
+  - Test LEDs (runs animation on studend and teacher leds)
 - An small screen to show each response in order received, and time to respond.
 
 Setup mode:
@@ -89,6 +91,7 @@ Teacher Station Wiring
    - "Clear all" -> GP3
    - "Clear first" -> GP4
    - "Setup" -> GP5
+   - "Test LEDs" -> GP6
 - Power stage:
    - Initial version is via USB port on Pi Pico
      - In this mode, firmware limits max brightness to limit max current.
