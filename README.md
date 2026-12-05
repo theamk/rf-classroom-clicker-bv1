@@ -13,9 +13,17 @@ Up to 16 remotes are supported.
 The buttons will be called A/RED and B/GREEN, if there is a 3rd one, it will be C/BLUE
 
 Button labels don't always correspond to same bits. We support the following remotes:
-- Type 1 (small white 2-3 button): A=2, B=4, C=1 (if present)
+- Type 1 (small black 2 button with chrome edge, or small white 2-3 button): A=2, B=4, C=1 (if present)
+
+  <img src="img/clicker-1a.png" width="150" alt="Type 1, small black 2 button"> <img src="img/clicker-1b.png" width="150" alt="Type 1, small white 3 button">
+
 - Type 2 (large white): A=4, B=2
-- Type 3 ("black stick"): A=8, B=4, C=2, D=1 (ignored)
+
+  <img src="img/clicker-2.png" width="150" alt="Type 2">
+
+- Type 3 (stick-type, comes in different colors): A=8, B=4, C=2, D=1 (ignored)
+
+  <img src="img/clicker-3.png" width="150" alt="Type 3">
 
 There is also small white 1 button remote which has A=1, but it does not have enough buttons
 to be useful.

@@ -8,9 +8,9 @@
 
 typedef enum {
     REMOTE_UNKNOWN = 0,
-    REMOTE_T1,  // small white 2-3 button: A=2, B=4, C=1
+    REMOTE_T1,  // small black 2 button / small white 2-3 button: A=2, B=4, C=1
     REMOTE_T2,  // large white: A=4, B=2
-    REMOTE_T3,  // black stick: A=8, B=4, C=2, D=1 (ignored)
+    REMOTE_T3,  // stick-type: A=8, B=4, C=2, D=1 (ignored)
 } remote_type_t;
 
 typedef enum {
