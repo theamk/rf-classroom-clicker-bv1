@@ -56,6 +56,16 @@ Edge cases:
 - If multiple buttons are pressed at once, they are ignored
 - Students can change their answer.
   - Teacher's screen shows students in order of first press; but time is of the last press.
+- Response time is measured from the last "Clear all" (or power-on).
+- "Clear first" removes the earliest entry; others move up. If that student presses again,
+  they are added at the end.
+- Long-press is 1 second. In normal mode, either short or long press of "Setup" enters setup mode.
+- Answers keep being recorded in setup mode (so LEDs can be used to test remotes); leaving setup
+  mode clears all answers.
+- Presses from remotes not assigned to any user are ignored, and shown on the status line.
+- Settings are stored in the last 4KB sector of flash; uploading new firmware keeps them.
+- For testing without buttons, USB serial keys simulate them: c=Clear all, f=Clear first,
+  s=Setup short press, l=Setup long press.
 
 Teacher Station Wiring
 ----------------------
