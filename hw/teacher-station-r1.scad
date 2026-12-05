@@ -1,0 +1,228 @@
+// RF Classroom Clicker teacher station enclosure, revision 1.
+// See README.md in this directory.
+//
+// Coordinates: X to the right and Y up as seen from the front; Z points at
+// the viewer. The front wall is at the top (z = INNER_Z .. INNER_Z + WALL), so
+// the default top view shows the panel as the teacher sees it. The back is
+// open (z = 0) and is closed by a 7x9 cm PCB resting on the corner mounting
+// blocks, recessed inside the walls. Print front face down.
+//
+// In preview (F5) the parts and the lid PCB are shown overlaid on a
+// translucent enclosure; render (F6) / STL export produces the enclosure only.
+//
+// Values marked "ESTIMATE" were scaled from product photos and must be
+// checked with calipers before printing.
+
+/* [Box] */
+WALL = 2;
+INNER_Z = 25;  // internal height, front wall to lid PCB
+
+LID_PCB_X = 70;
+LID_PCB_Y = 90;
+LID_PCB_T = 1.6;
+INNER_X = LID_PCB_X + 0.5;
+INNER_Y = LID_PCB_Y + 0.5;
+
+// lid PCB mounting holes, offsets from PCB edges (from example-box-7x9-18650)
+MNT_OFFS_X = 2.5;
+MNT_OFFS_Y = 3.5;
+MNT_HEIGHT = 10;
+MNT_HOLE_D = 2;
+
+/* [Screws] */
+// pilot hole for M2 self-tapping screws
+SCREW_PILOT_D = 1.8;
+// blind screw holes stop this far from the front face
+FRONT_SKIN = 0.6;
+
+/* [Screen: 2.2" ILI9341 module, portrait, header at the top] */
+// Module coordinates: origin at the PCB's bottom-left corner seen from the
+// front; the 9-pin header and the glass's flex cable are at the top.
+TFT_PCB_W = 40.1;
+TFT_PCB_H = 67.2;
+TFT_PCB_T = 1.6;
+TFT_HOLE_INSET = 3.0;  // hole centers from PCB edges: (67.2-61.2)/2, (40.1-34.1)/2
+TFT_HOLE_D = 3.0;      // ESTIMATE
+TFT_GLASS_W = 37.7;    // ESTIMATE
+TFT_GLASS_H = 54.6;    // ESTIMATE
+TFT_GLASS_T = 2.4;     // ESTIMATE
+TFT_GLASS_X = (TFT_PCB_W - TFT_GLASS_W) / 2;
+TFT_GLASS_Y = 5.5;     // ESTIMATE: glass bottom edge from PCB bottom
+// active area: 2.2" 240x320 panels are 33.84 x 45.12 mm
+TFT_ACTIVE_W = 33.84;
+TFT_ACTIVE_H = 45.12;
+TFT_ACTIVE_CX = TFT_PCB_W / 2;
+TFT_ACTIVE_CY = 31.5;  // ESTIMATE: active area center from PCB bottom
+TFT_WINDOW_MARGIN = 0.5;  // window is this much larger than the active area
+TFT_WINDOW_CHAMFER = 1.0; // outward chamfer of the window on the front face
+TFT_BOSS_D = 4.5;
+TFT_STANDOFF = TFT_GLASS_T;  // glass rests against the front wall
+TFT_TOP_MARGIN = 3;          // from inner top wall to PCB top edge
+// PCB bottom-left corner position
+TFT_X = (INNER_X - TFT_PCB_W) / 2;
+TFT_Y = INNER_Y - TFT_TOP_MARGIN - TFT_PCB_H;
+
+/* [LED bars: 8x WS2812 5050] */
+// Bar coordinates: origin at the PCB's bottom-left corner, bar vertical,
+// LEDs along the right side (x = LED_CX), mounting holes along the left.
+LED_PCB_W = 10.5;
+LED_PCB_H = 57;
+LED_PCB_T = 1.6;
+LED_COUNT = 8;
+LED_PITCH = LED_PCB_H / LED_COUNT;
+LED_SIZE = 5;
+LED_H = 1.6;       // 5050 package height
+LED_CX = 7.3;      // ESTIMATE: LED centers from the bar's left edge
+LED_HOLE_X = 3.2;  // ESTIMATE: holes between LEDs 2-3 and 6-7
+LED_HOLE_D = 3.0;  // ESTIMATE
+LED_HOLES_Y = [2 * LED_PITCH, 6 * LED_PITCH];
+LED_WINDOW = 5.4;  // square window over each LED
+LED_BOSS_D = 3.6;  // small, to clear the neighbouring LEDs
+LED_STANDOFF = LED_H;  // LEDs rest against the front wall
+// Bars are centered in the space beside the screen and vertically on it.
+// The left bar has LEDs towards the screen; the right one is rotated 180
+// degrees so its LEDs also face the screen (and its DIN end is at the top).
+LED_LEFT_X = TFT_X / 2 - LED_PCB_W / 2;
+LED_Y = TFT_Y + TFT_PCB_H / 2 - LED_PCB_H / 2;
+
+$fn = 32;
+E = 0.01;
+
+// ---------------------------------------------------------------------------
+// Part modules. Each part is modeled with its front face at z = 0, extending
+// towards -z. "*_mounts" adds bosses to the front wall, "*_cutouts" removes
+// windows and screw holes; both use the same local coordinates.
+
+module tft22() {
+    z_pcb = -TFT_STANDOFF - TFT_PCB_T;
+    color("red") difference() {
+        translate([0, 0, z_pcb]) cube([TFT_PCB_W, TFT_PCB_H, TFT_PCB_T]);
+        tft22_holes() translate([0, 0, z_pcb - 1]) cylinder(d = TFT_HOLE_D, h = TFT_PCB_T + 2);
+    }
+    color("white") translate([TFT_GLASS_X, TFT_GLASS_Y, -TFT_GLASS_T])
+        cube([TFT_GLASS_W, TFT_GLASS_H, TFT_GLASS_T]);
+    color("black") translate([TFT_ACTIVE_CX - TFT_ACTIVE_W / 2, TFT_ACTIVE_CY - TFT_ACTIVE_H / 2, -E])
+        cube([TFT_ACTIVE_W, TFT_ACTIVE_H, 2 * E]);
+    // 9-pin header on the back, 1.5 mm from the top edge
+    color("gold") for (i = [0:8])
+        translate([TFT_PCB_W / 2 + (i - 4) * 2.54, TFT_PCB_H - 1.5, z_pcb - 8.5])
+            cylinder(d = 0.64, h = 8.5);
+}
+
+module tft22_holes() {
+    for (x = [TFT_HOLE_INSET, TFT_PCB_W - TFT_HOLE_INSET])
+        for (y = [TFT_HOLE_INSET, TFT_PCB_H - TFT_HOLE_INSET])
+            translate([x, y, 0]) children();
+}
+
+module tft22_mounts() {
+    tft22_holes() translate([0, 0, -TFT_STANDOFF]) cylinder(d = TFT_BOSS_D, h = TFT_STANDOFF + E);
+}
+
+module tft22_cutouts() {
+    w = TFT_ACTIVE_W + 2 * TFT_WINDOW_MARGIN;
+    h = TFT_ACTIVE_H + 2 * TFT_WINDOW_MARGIN;
+    c = TFT_WINDOW_CHAMFER;
+    translate([TFT_ACTIVE_CX, TFT_ACTIVE_CY, 0]) hull() {
+        translate([-w / 2, -h / 2, -E]) cube([w, h, E]);
+        translate([-w / 2 - c, -h / 2 - c, WALL]) cube([w + 2 * c, h + 2 * c, E]);
+    }
+    tft22_holes() translate([0, 0, -TFT_STANDOFF - 1])
+        cylinder(d = SCREW_PILOT_D, h = TFT_STANDOFF + 1 + WALL - FRONT_SKIN);
+}
+
+module led_bar() {
+    z_pcb = -LED_STANDOFF - LED_PCB_T;
+    color("black") difference() {
+        translate([0, 0, z_pcb]) cube([LED_PCB_W, LED_PCB_H, LED_PCB_T]);
+        led_bar_holes() translate([0, 0, z_pcb - 1]) cylinder(d = LED_HOLE_D, h = LED_PCB_T + 2);
+    }
+    color("white") led_bar_leds()
+        translate([-LED_SIZE / 2, -LED_SIZE / 2, -LED_H]) cube([LED_SIZE, LED_SIZE, LED_H]);
+}
+
+module led_bar_leds() {
+    for (i = [0:LED_COUNT - 1]) translate([LED_CX, (i + 0.5) * LED_PITCH, 0]) children();
+}
+
+module led_bar_holes() {
+    for (y = LED_HOLES_Y) translate([LED_HOLE_X, y, 0]) children();
+}
+
+module led_bar_mounts() {
+    led_bar_holes() translate([0, 0, -LED_STANDOFF]) cylinder(d = LED_BOSS_D, h = LED_STANDOFF + E);
+}
+
+module led_bar_cutouts() {
+    led_bar_leds() translate([-LED_WINDOW / 2, -LED_WINDOW / 2, -E]) cube([LED_WINDOW, LED_WINDOW, WALL + 2 * E]);
+    led_bar_holes() translate([0, 0, -LED_STANDOFF - 1])
+        cylinder(d = SCREW_PILOT_D, h = LED_STANDOFF + 1 + WALL - FRONT_SKIN);
+}
+
+// ---------------------------------------------------------------------------
+// Placement on the front wall (local z = 0 is the wall's inner face).
+
+module place_tft() {
+    translate([TFT_X, TFT_Y, INNER_Z]) children();
+}
+
+module place_led_bars() {
+    translate([LED_LEFT_X, LED_Y, INNER_Z]) children();
+    translate([INNER_X - LED_LEFT_X, LED_Y + LED_PCB_H, INNER_Z]) rotate([0, 0, 180]) children();
+}
+
+// ---------------------------------------------------------------------------
+// Enclosure
+
+module lid_mounting_blocks(outer) {
+    for (ox = [0, 1]) for (oy = [0, 1])
+        translate([ox * INNER_X, oy * INNER_Y, 0])
+            mirror([ox, 0, 0]) mirror([0, oy, 0])
+                if (outer) {
+                    translate([-E, -E, 0]) cube([MNT_OFFS_X + WALL, MNT_OFFS_Y + WALL, MNT_HEIGHT]);
+                } else {
+                    translate([MNT_OFFS_X, MNT_OFFS_Y, -1]) cylinder(d = MNT_HOLE_D, h = MNT_HEIGHT + 2, $fn = 10);
+                }
+}
+
+module lid_pcb() {
+    color("green", 0.6) difference() {
+        translate([(INNER_X - LID_PCB_X) / 2, (INNER_Y - LID_PCB_Y) / 2, -LID_PCB_T])
+            cube([LID_PCB_X, LID_PCB_Y, LID_PCB_T]);
+        translate([0, 0, -LID_PCB_T - 1]) lid_mounting_blocks(false);
+    }
+}
+
+module enclosure() {
+    difference() {
+        union() {
+            difference() {
+                translate([-WALL, -WALL, -WALL]) cube([INNER_X + 2 * WALL, INNER_Y + 2 * WALL, INNER_Z + 2 * WALL]);
+                translate([0, 0, -WALL - 1]) cube([INNER_X, INNER_Y, INNER_Z + WALL + 1]);
+            }
+            lid_mounting_blocks(true);
+            place_tft() tft22_mounts();
+            place_led_bars() led_bar_mounts();
+        }
+        lid_mounting_blocks(false);
+        place_tft() tft22_cutouts();
+        place_led_bars() led_bar_cutouts();
+    }
+}
+
+// ---------------------------------------------------------------------------
+
+echo(str("Inner size ", INNER_X, " x ", INNER_Y, " x ", INNER_Z,
+         ", outer ", INNER_X + 2 * WALL, " x ", INNER_Y + 2 * WALL, " x ", INNER_Z + 2 * WALL));
+echo(str("Free space below screen for buttons: ", TFT_Y, " mm"));
+echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",
+         TFT_X - LED_LEFT_X - LED_PCB_W, " mm to screen"));
+
+if ($preview) {
+    place_tft() tft22();
+    place_led_bars() led_bar();
+    lid_pcb();
+    color("lightgray", 0.4) enclosure();
+} else {
+    enclosure();
+}
