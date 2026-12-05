@@ -1,0 +1,65 @@
+; Measures the duration of every high and low pulse on one input pin.
+;
+; Each counting loop iteration takes 2 PIO cycles, so with the state machine
+; clocked at 2 MHz one count is 1 us.
+;
+; Every pushed word encodes both the level and the duration:
+;   bit 31 set   -> high pulse, duration = 0xFFFFFFFF - word
+;   bit 31 clear -> low pulse,  duration = 0x7FFFFFFF - word
+; Pushes are non-blocking: if the CPU falls behind, words are dropped, but
+; because every word carries its own level the stream never gets out of phase.
+
+.program pulse_meter
+    mov isr, ~null
+    in null, 1          ; ISR = 0x7FFFFFFF (requires right shift)
+    mov y, isr          ; Y = start value for low pulse counter
+    wait 1 pin 0        ; start on a rising edge
+.wrap_target
+    mov x, ~null
+high_loop:
+    jmp x-- high_next
+high_next:
+    jmp pin high_loop
+    mov isr, x
+    push noblock
+    mov x, y
+low_loop:
+    jmp pin low_done
+    jmp x-- low_loop
+low_done:
+    mov isr, x
+    push noblock
+.wrap
+
+% c-sdk {
+#include "hardware/clocks.h"
+#include "hardware/gpio.h"
+
+#define PULSE_METER_HIGH_FLAG 0x80000000u
+
+static inline void pulse_meter_program_init(PIO pio, uint sm, uint offset, uint pin) {
+    pio_sm_config c = pulse_meter_program_get_default_config(offset);
+    sm_config_set_in_pins(&c, pin);
+    sm_config_set_jmp_pin(&c, pin);
+    sm_config_set_in_shift(&c, true, false, 32);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_RX);
+    sm_config_set_clkdiv(&c, (float)clock_get_hz(clk_sys) / 2000000.0f);
+
+    pio_gpio_init(pio, pin);
+    gpio_disable_pulls(pin);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, false);
+
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+
+// Decode a word pushed by the program. Returns pulse level, stores duration.
+static inline bool pulse_meter_decode(uint32_t word, uint32_t *duration_us) {
+    if (word & PULSE_METER_HIGH_FLAG) {
+        *duration_us = 0xFFFFFFFFu - word;
+        return true;
+    }
+    *duration_us = 0x7FFFFFFFu - word;
+    return false;
+}
+%}
