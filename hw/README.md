@@ -4,9 +4,20 @@ Teacher Station Hardware
 Revision 1
 ----------
 
-`teacher-station-r1.scad` is the 3D-printed enclosure. Open it in OpenSCAD:
-- Preview (F5) shows the screen, LED bars and lid PCB overlaid on a translucent enclosure.
-- Render (F6) / STL export produces the enclosure only.
+| Front | Front, 3/4 view | Inside (lid removed) |
+|-------|-----------------|----------------------|
+| ![front](renders/teacher-station-r1-front.png) | ![front 3/4](renders/teacher-station-r1-front-iso.png) | ![inside](renders/teacher-station-r1-inside.png) |
+
+[`teacher-station-r1.stl`](teacher-station-r1.stl) is ready to print: it is oriented front face
+down. GitHub shows it in a 3D viewer.
+
+`teacher-station-r1.scad` is the source. Open it in OpenSCAD:
+- Preview (F5) shows the screen, LED bars, control board and lid PCB overlaid on a translucent
+  enclosure.
+- Render (F6) / STL export produces the enclosure only, in the design orientation (front up).
+
+After changing the .scad file, run `make` in this directory to regenerate the STL and the renders,
+and commit them. This needs OpenSCAD; it was tested with version 2019.05.
 
 `example-box-7x9-18650.scad` is an earlier, unrelated box. It is the reference for the
 mounting block dimensions.

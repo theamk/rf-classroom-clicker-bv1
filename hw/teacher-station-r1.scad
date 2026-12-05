@@ -9,9 +9,14 @@
 //
 // In preview (F5) the parts and the lid PCB are shown overlaid on a
 // translucent enclosure; render (F6) / STL export produces the enclosure only.
+// MODE selects other outputs (used by the Makefile, e.g. -D 'MODE="print"').
 //
 // Values marked "ESTIMATE" were scaled from product photos and must be
 // checked with calipers before printing.
+
+// "auto": as described above; "print": enclosure only, front face down on
+// z = 0, ready to slice; "assembly": opaque enclosure with parts, no lid
+MODE = "auto";  // [auto, print, assembly]
 
 /* [Box] */
 WALL = 2;
@@ -338,10 +343,20 @@ for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at x = ", CTL_X + CTL_W 
 echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",
          TFT_X - LED_LEFT_X - LED_PCB_W, " mm to screen"));
 
-if ($preview) {
+module parts() {
     place_tft() tft22();
     place_led_bars() led_bar();
     place_control_board() control_board();
+}
+
+if (MODE == "print") {
+    // flip front face down, outer corner at the origin
+    translate([WALL, INNER_Y + WALL, INNER_Z + WALL]) rotate([180, 0, 0]) enclosure();
+} else if (MODE == "assembly") {
+    parts();
+    color("whitesmoke") enclosure();
+} else if ($preview) {
+    parts();
     lid_pcb();
     color("lightgray", 0.4) enclosure();
 } else {
