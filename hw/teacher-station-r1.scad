@@ -85,6 +85,61 @@ LED_STANDOFF = LED_H;  // LEDs rest against the front wall
 LED_LEFT_X = TFT_X / 2 - LED_PCB_W / 2;
 LED_Y = TFT_Y + TFT_PCB_H / 2 - LED_PCB_H / 2;
 
+/* [Control board: perfboard strip below the screen] */
+// Board coordinates: origin at the board's bottom-left corner. All controls
+// are vertically centered; CTL_PARTS gives their horizontal offsets from the
+// board center, left to right as seen from the front.
+PITCH = 2.54;
+CTL_COLS = 27;
+CTL_ROWS = 7;
+CTL_W = CTL_COLS * PITCH;
+CTL_H = CTL_ROWS * PITCH;
+CTL_T = 1.6;
+CTL_X = (INNER_X - CTL_W) / 2;
+CTL_Y = (TFT_Y - CTL_H) / 2;  // centered in the space below the screen
+// [type, offset from board center, label]
+CTL_PARTS = [
+    ["slide", -10.5 * PITCH, "POWER"],
+    ["btn6", -7.5 * PITCH, "SETUP"],
+    ["btn12", -3 * PITCH, "CLEAR ALL"],
+    ["btn12", 3 * PITCH, "CLEAR FIRST"],
+    ["btn6", 7.5 * PITCH, "LED TEST"],
+    ["slide", 10.5 * PITCH, "MASK"],
+];
+// perfboard holes drilled out for M2 screws, [column, row]
+CTL_HOLES = [[0, 0], [0, CTL_ROWS - 1], [13, 0], [13, CTL_ROWS - 1],
+             [CTL_COLS - 1, 0], [CTL_COLS - 1, CTL_ROWS - 1]];
+CTL_HOLE_D = 2.2;
+CTL_BOSS_D = 3.6;  // center bosses clear the 12x12 buttons by ~0.5 mm
+
+// SS12D10 slide switch, mounted to slide up/down
+SW_BODY_W = 6.7;
+SW_BODY_L = 12.7;
+SW_BODY_H = 6.5;   // ESTIMATE
+SW_LEVER_W = 2;    // ESTIMATE
+SW_LEVER_L = 2;    // ESTIMATE, along travel
+SW_LEVER_H = 4;    // ESTIMATE, above body
+SW_TRAVEL = 3;     // ESTIMATE
+SW_SLOT_W = 4;     // slot in front wall, across travel
+SW_SLOT_L = 7.5;   // along travel (as in example-box-7x9-18650)
+
+// 12x12 tactile button, 7.3 mm total height, with a round cap
+BTN12_BODY_H = 3.8;  // ESTIMATE
+BTN12_STEM_H = 7.3;
+BTN12_CAP_D = 11.5;  // ESTIMATE
+BTN12_CAP_TOP = 10.3; // ESTIMATE: cap top above board
+BTN12_HOLE_D = BTN12_CAP_D + 0.7;
+
+// 6x6 tactile button; a 9.5 mm one sticks out 1 mm, an 8 mm one is
+// recessed 0.5 mm (press with a fingertip or pen)
+BTN6_BODY_H = 3.5;
+BTN6_H = 9.5;
+BTN6_PLUNGER_D = 3.5;
+BTN6_HOLE_D = 4.2;
+
+// The board sits so the slide switch bodies rest against the front wall.
+CTL_STANDOFF = SW_BODY_H;
+
 $fn = 32;
 E = 0.01;
 
@@ -159,11 +214,72 @@ module led_bar_cutouts() {
         cylinder(d = SCREW_PILOT_D, h = LED_STANDOFF + 1 + WALL - FRONT_SKIN);
 }
 
+// Control board. Local z = 0 is the front wall's inner face, like the other
+// parts; the board's front face is at z = -CTL_STANDOFF.
+
+module control_board() {
+    z_pcb = -CTL_STANDOFF - CTL_T;
+    color("tan") difference() {
+        translate([0, 0, z_pcb]) cube([CTL_W, CTL_H, CTL_T]);
+        control_board_holes() translate([0, 0, z_pcb - 1]) cylinder(d = CTL_HOLE_D, h = CTL_T + 2);
+    }
+    control_board_parts() translate([0, 0, -CTL_STANDOFF]) control_part($ctl_type);
+}
+
+module control_part(type) {
+    if (type == "slide") {
+        color("dimgray") translate([-SW_BODY_W / 2, -SW_BODY_L / 2, 0]) cube([SW_BODY_W, SW_BODY_L, SW_BODY_H]);
+        // lever shown in the "up" position
+        color("black") translate([-SW_LEVER_W / 2, SW_TRAVEL / 2 - SW_LEVER_L / 2, SW_BODY_H])
+            cube([SW_LEVER_W, SW_LEVER_L, SW_LEVER_H]);
+    } else if (type == "btn12") {
+        color("dimgray") translate([-6, -6, 0]) cube([12, 12, BTN12_BODY_H]);
+        color("yellow") translate([0, 0, BTN12_BODY_H]) cylinder(d = BTN12_CAP_D, h = BTN12_CAP_TOP - BTN12_BODY_H);
+    } else if (type == "btn6") {
+        color("dimgray") translate([-3, -3, 0]) cube([6, 6, BTN6_BODY_H]);
+        color("black") cylinder(d = BTN6_PLUNGER_D, h = BTN6_H);
+    }
+}
+
+// Places children at each control's center, with $ctl_type set.
+module control_board_parts() {
+    for (p = CTL_PARTS) {
+        $ctl_type = p[0];
+        translate([CTL_W / 2 + p[1], CTL_H / 2, 0]) children();
+    }
+}
+
+module control_board_holes() {
+    for (h = CTL_HOLES) translate([(h[0] + 0.5) * PITCH, (h[1] + 0.5) * PITCH, 0]) children();
+}
+
+module control_board_mounts() {
+    control_board_holes() translate([0, 0, -CTL_STANDOFF]) cylinder(d = CTL_BOSS_D, h = CTL_STANDOFF + E);
+}
+
+module control_board_cutouts() {
+    control_board_parts() translate([0, 0, -E]) {
+        if ($ctl_type == "slide") {
+            translate([-SW_SLOT_W / 2, -SW_SLOT_L / 2, 0]) cube([SW_SLOT_W, SW_SLOT_L, WALL + 2 * E]);
+        } else if ($ctl_type == "btn12") {
+            cylinder(d = BTN12_HOLE_D, h = WALL + 2 * E);
+        } else if ($ctl_type == "btn6") {
+            cylinder(d = BTN6_HOLE_D, h = WALL + 2 * E);
+        }
+    }
+    control_board_holes() translate([0, 0, -CTL_STANDOFF - 1])
+        cylinder(d = SCREW_PILOT_D, h = CTL_STANDOFF + 1 + WALL - FRONT_SKIN);
+}
+
 // ---------------------------------------------------------------------------
 // Placement on the front wall (local z = 0 is the wall's inner face).
 
 module place_tft() {
     translate([TFT_X, TFT_Y, INNER_Z]) children();
+}
+
+module place_control_board() {
+    translate([CTL_X, CTL_Y, INNER_Z]) children();
 }
 
 module place_led_bars() {
@@ -203,10 +319,12 @@ module enclosure() {
             lid_mounting_blocks(true);
             place_tft() tft22_mounts();
             place_led_bars() led_bar_mounts();
+            place_control_board() control_board_mounts();
         }
         lid_mounting_blocks(false);
         place_tft() tft22_cutouts();
         place_led_bars() led_bar_cutouts();
+        place_control_board() control_board_cutouts();
     }
 }
 
@@ -214,13 +332,16 @@ module enclosure() {
 
 echo(str("Inner size ", INNER_X, " x ", INNER_Y, " x ", INNER_Z,
          ", outer ", INNER_X + 2 * WALL, " x ", INNER_Y + 2 * WALL, " x ", INNER_Z + 2 * WALL));
-echo(str("Free space below screen for buttons: ", TFT_Y, " mm"));
+echo(str("Control board ", CTL_W, " x ", CTL_H, ": ", CTL_X, " mm to side walls, ",
+         CTL_Y, " mm to bottom wall and to screen PCB"));
+for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at x = ", CTL_X + CTL_W / 2 + p[1]));
 echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",
          TFT_X - LED_LEFT_X - LED_PCB_W, " mm to screen"));
 
 if ($preview) {
     place_tft() tft22();
     place_led_bars() led_bar();
+    place_control_board() control_board();
     lid_pcb();
     color("lightgray", 0.4) enclosure();
 } else {
