@@ -12,8 +12,10 @@ RENDER_OPTS = -D 'MODE="assembly"' --preview --colorscheme=Tomorrow --imgsize=12
 CAMERA_FRONT = 0,0,0,0,0,0,0
 CAMERA_FRONT_ISO = 0,0,0,50,0,20,0
 CAMERA_INSIDE = 0,0,0,205,0,200,0
+CAMERA_LEFT_ISO = 0,0,0,70,0,-60,0
 
-RENDERS = renders/$(NAME)-front.png renders/$(NAME)-front-iso.png renders/$(NAME)-inside.png
+RENDERS = renders/$(NAME)-front.png renders/$(NAME)-front-iso.png renders/$(NAME)-inside.png \
+	renders/$(NAME)-left-iso.png
 
 all: $(NAME).stl $(RENDERS)
 
@@ -31,6 +33,9 @@ renders/$(NAME)-front-iso.png: $(SRC) Makefile | renders
 
 renders/$(NAME)-inside.png: $(SRC) Makefile | renders
 	$(OPENSCAD) $(RENDER_OPTS) --camera=$(CAMERA_INSIDE) -o $@ $<
+
+renders/$(NAME)-left-iso.png: $(SRC) Makefile | renders
+	$(OPENSCAD) $(RENDER_OPTS) --camera=$(CAMERA_LEFT_ISO) -o $@ $<
 
 clean:
 	rm -f $(NAME).stl $(RENDERS)

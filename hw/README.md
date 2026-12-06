@@ -4,9 +4,9 @@ Teacher Station Hardware
 Revision 1
 ----------
 
-| Front | Front, 3/4 view | Inside (lid removed) |
-|-------|-----------------|----------------------|
-| ![front](renders/teacher-station-r1-front.png) | ![front 3/4](renders/teacher-station-r1-front-iso.png) | ![inside](renders/teacher-station-r1-inside.png) |
+| Front | Front, 3/4 view | Inside (lid removed) | Left side, 3/4 view |
+|-------|-----------------|----------------------|---------------------|
+| ![front](renders/teacher-station-r1-front.png) | ![front 3/4](renders/teacher-station-r1-front-iso.png) | ![inside](renders/teacher-station-r1-inside.png) | ![left 3/4](renders/teacher-station-r1-left-iso.png) |
 
 [`teacher-station-r1.stl`](teacher-station-r1.stl) is ready to print: it is oriented front face
 down. GitHub shows it in a 3D viewer.
@@ -121,6 +121,16 @@ front (`CTL_PARTS`):
   appears off. Use the common pin and one outer pin; the slider position that closes them is
   OFF. Once the station runs from a battery, the switch will disconnect the battery instead.
 
+**Left side wall** (positions measured on the lid PCB, from its top edge and above its
+component face):
+- Student-facing LED cable (4 mm), 12 mm from the top, lying on the PCB: a 4.5 mm wide U-notch
+  open to the back rim, so the cable, already attached to the PCB, drops in when the lid goes
+  on.
+- Pico micro USB port, 63 mm from the top, connector center 2.2 mm above the PCB (Pico
+  soldered flat): a 12 x 7 mm hole centered on it. Its bottom edge is 1.3 mm below the PCB
+  face, leaving only a 0.7 mm strip of wall above the back rim. If that breaks, or a cable
+  doesn't fit, set `USB_OPEN_TO_RIM = true` to make it a notch instead.
+
 ### Wiring
 
 | Pico pin | Connects to |
@@ -206,6 +216,5 @@ Details:
 
 ### Open items
 
-- USB access: the station is powered from the Pico's USB port, which needs a cutout in a side wall
-  once the Pico's position on the lid PCB is decided.
-- Student-facing LED strip: placement and mounting not designed yet.
+- Student-facing LED strip: placement and mounting not designed yet (the station only has the
+  cable exit for it).

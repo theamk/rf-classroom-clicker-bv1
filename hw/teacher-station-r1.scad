@@ -165,6 +165,28 @@ BTN12P_HOLE_D = BTN12P_PLUNGER_D + 0.5;
 // The board sits so the slide switch bodies rest against the front wall.
 CTL_STANDOFF = SW_BODY_H;
 
+/* [Left side wall cutouts] */
+// Positions are measured on the lid PCB: from its top edge, and above its
+// inner (component) face, which is at z = 0. "Left" is as seen from the front.
+LID_PCB_TOP_Y = (INNER_Y + LID_PCB_Y) / 2;
+
+// Cable to the student-facing LEDs, attached to the lid PCB and lying on it.
+// The opening is a U-notch open to the back rim, so the cable drops in when
+// the lid goes on.
+CABLE_D = 4;
+CABLE_FROM_TOP = 12;
+CABLE_Z = CABLE_D / 2;
+CABLE_SLOT_W = CABLE_D + 0.5;
+
+// Pico's micro USB port (Pico soldered flat on the lid PCB).
+USB_FROM_TOP = 63;
+USB_Z = 2.2;         // connector center above the PCB face
+USB_HOLE_W = 12;     // along the wall
+USB_HOLE_H = 7;
+// The hole's bottom is 1.3 mm below the PCB face, leaving only a thin strip
+// of wall above the back rim; set to true to open the hole to the rim.
+USB_OPEN_TO_RIM = false;
+
 $fn = 32;
 E = 0.01;
 
@@ -347,6 +369,26 @@ module lid_pcb() {
     }
 }
 
+module left_wall_cutouts() {
+    // cable U-notch
+    y = LID_PCB_TOP_Y - CABLE_FROM_TOP;
+    hull() {
+        translate([-WALL - 1, y, CABLE_Z]) rotate([0, 90, 0]) cylinder(d = CABLE_SLOT_W, h = WALL + 2);
+        translate([-WALL - 1, y - CABLE_SLOT_W / 2, -WALL - 1]) cube([WALL + 2, CABLE_SLOT_W, E]);
+    }
+    // USB opening
+    usb_y = LID_PCB_TOP_Y - USB_FROM_TOP;
+    bottom = USB_OPEN_TO_RIM ? -WALL - 1 : USB_Z - USB_HOLE_H / 2;
+    translate([-WALL - 1, usb_y - USB_HOLE_W / 2, bottom])
+        cube([WALL + 2, USB_HOLE_W, USB_Z + USB_HOLE_H / 2 - bottom]);
+}
+
+// cable stub, for preview
+module led_cable() {
+    color("dimgray") translate([-15, LID_PCB_TOP_Y - CABLE_FROM_TOP, CABLE_Z]) rotate([0, 90, 0])
+        cylinder(d = CABLE_D, h = 25);
+}
+
 module enclosure() {
     difference() {
         union() {
@@ -363,6 +405,7 @@ module enclosure() {
         place_tft() tft22_cutouts();
         place_led_bars() led_bar_cutouts();
         place_control_board() control_board_cutouts();
+        left_wall_cutouts();
     }
 }
 
@@ -382,6 +425,9 @@ echo(str("Slide lever slot ", SW_SLOT_W, " x ", SW_SLOT_L, " mm"));
 echo(str("Cap flange: ", BTN12_CAP_BOTTOM - BTN12_BODY_H, " mm above button body, its top ",
          BTN12_CAP_BOTTOM + BTN12_FLANGE_H - CTL_STANDOFF, " mm past the wall's inner face; wall recess ",
          max(0, BTN12_CAP_BOTTOM + BTN12_FLANGE_H + BTN12_FLANGE_CLEARANCE - CTL_STANDOFF), " mm deep"));
+echo(str("Left wall: cable notch at y = ", LID_PCB_TOP_Y - CABLE_FROM_TOP, ", USB hole at y = ",
+         LID_PCB_TOP_Y - USB_FROM_TOP, ", z ", USB_Z - USB_HOLE_H / 2, "..", USB_Z + USB_HOLE_H / 2,
+         " (rim at z = ", -WALL, ")"));
 echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",
          TFT_X - LED_LEFT_X - LED_PCB_W, " mm to screen"));
 
@@ -389,6 +435,7 @@ module parts() {
     place_tft() tft22();
     place_led_bars() led_bar();
     place_control_board() control_board();
+    led_cable();
 }
 
 if (MODE == "print") {
