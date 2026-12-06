@@ -20,8 +20,10 @@
 #endif
 
 #define CMD_SWRESET 0x01
+#define CMD_SLPIN 0x10
 #define CMD_SLPOUT 0x11
 #define CMD_GAMSET 0x26
+#define CMD_DISPOFF 0x28
 #define CMD_DISPON 0x29
 #define CMD_CASET 0x2A
 #define CMD_PASET 0x2B
@@ -98,6 +100,20 @@ void ili9341_init(void) {
     send_command(CMD_DISPON, NULL, 0);
     sleep_ms(20);
     gpio_put(PIN_TFT_LED, 1);
+}
+
+void ili9341_set_power(bool on) {
+    if (on) {
+        send_command(CMD_SLPOUT, NULL, 0);
+        sleep_ms(120);
+        send_command(CMD_DISPON, NULL, 0);
+        gpio_put(PIN_TFT_LED, 1);
+    } else {
+        gpio_put(PIN_TFT_LED, 0);
+        send_command(CMD_DISPOFF, NULL, 0);
+        send_command(CMD_SLPIN, NULL, 0);
+        sleep_ms(5);
+    }
 }
 
 // Selects the drawing window and leaves CS low, DC high for pixel data.

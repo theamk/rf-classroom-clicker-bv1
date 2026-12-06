@@ -9,6 +9,8 @@
 #define PIN_BTN_CLEAR_ALL 3
 #define PIN_BTN_CLEAR_FIRST 4
 #define PIN_BTN_SETUP 5
+#define PIN_BTN_TEST_LEDS 6
+#define PIN_SW_POWER 7  // closed (to GND) = off
 
 #define PIN_LEDS_STUDENT 14
 #define PIN_LEDS_TEACHER 15

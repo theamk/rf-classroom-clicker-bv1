@@ -79,7 +79,7 @@ single assembly. Left to right as seen from the front:
 
 | Control     | Part                    | Wiring             |
 |-------------|-------------------------|--------------------|
-| POWER       | SS12D10 slide switch    | see below (SPDT)   |
+| POWER       | SS12D10 slide switch    | GP7 to GND (on = OFF) |
 | SETUP       | 6x6 mm tactile button   | GP5 to GND         |
 | CLEAR ALL   | 12x12 mm tactile button | GP3 to GND         |
 | CLEAR FIRST | 12x12 mm tactile button | GP4 to GND         |
@@ -100,11 +100,10 @@ single assembly. Left to right as seen from the front:
   - 4.2 mm holes for the 6x6 plungers
 - Button height: with the default standoff, 9.5 mm tall 6x6 buttons stick out 1 mm. 8 mm ones
   are recessed 0.5 mm, which helps avoid pressing Setup or LED Test by accident.
-- POWER: for now the station runs from the Pico's USB port. The switch's outer pins go to VSYS
-  and GND; its common pin drives 3V3_EN and the switched 5V rail for the LEDs and 74AHCT125, so
-  OFF shuts down the Pico (and the TFT, which is on 3V3) and cuts the LEDs. It must be
-  break-before-make. See "Power stage" in the top-level README.md for details and current
-  limits. Once the station runs from a battery, the switch will disconnect the battery.
+- POWER: for now the station runs from the Pico's USB port, and POWER is an ordinary input:
+  when it connects GP7 to GND, the firmware turns off the screen and all LEDs, so the station
+  appears off. Use the common pin and one outer pin; the slider position that closes them is
+  OFF. Once the station runs from a battery, the switch will disconnect the battery instead.
 
 ### Measure before printing
 

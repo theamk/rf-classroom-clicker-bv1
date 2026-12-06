@@ -83,7 +83,7 @@ Teacher Station Wiring
 - Radio: SYN480R 433MHz receiver
    - DAT -> GP1
 - 2.2 TFT SPI 240x320 IL9341 driver non-touch
-   - VCC  -> 3V3 (Pico pin 36). Powered off with the Pico by the power switch.
+   - VCC  -> 3V3 (Pico pin 36).
      The module's on-board regulator then drops ~0.2V; if the board has jumper J1
      (bypasses the regulator), close it.
    - CS - -> GP17
@@ -94,7 +94,7 @@ Teacher Station Wiring
    - LED -> GP22 (make sure board has transistor)
    - SDO/MISO -> no connect
 - WS2812 LED strip: two separate ones, buffered with 74AHCT125
-  - LEDs and 74AHCT125 are powered from the switched 5V rail (see power stage)
+  - LEDs and 74AHCT125 are powered from VBUS (see power stage)
   - Student-facing LED strip: at GP14
   - Teacher-facing LED strip: at GP15
 - UX inputs, all short to ground:
@@ -103,28 +103,15 @@ Teacher Station Wiring
    - "Clear first" -> GP4
    - "Setup" -> GP5
    - "Test LEDs" -> GP6
+   - "Power" -> GP7. Closed (to GND) = OFF: the firmware turns off the screen and all LEDs
+     and ignores inputs, so the station appears off. The Pico keeps running.
 - Power stage:
    - Initial version is via USB port on Pi Pico
      - In this mode, firmware limits max brightness to limit max current.
-     - Power switch (SS12D10, SPDT): outer pins to VSYS and GND, common pin to 3V3_EN
-       and to the switched 5V rail (LEDs + 74AHCT125 VCC):
-       ```
-       VSYS --o
-               \___o-- common: 3V3_EN, switched 5V (LEDs, 74AHCT125)
-       GND ----o
-       ```
-       - ON (common to VSYS): 3V3_EN high (its normal state; Pico has 100k pull-up to VSYS),
-         LEDs powered at VSYS, ~4.6-4.7V (USB minus Pico's input diode).
-       - OFF (common to GND): Pico's 3.3V regulator shuts down (so the Pico and TFT are off),
-         and the LED rail is grounded, so LEDs go dark. Standby draw is ~50uA.
-       - Nothing powered may stay connected to the Pico's pins when it is off, or it back-feeds
-         them. That's why the 74AHCT125 is on the switched rail and the TFT is on 3V3.
-     - The switch must be break-before-make, or it shorts VSYS to GND mid-travel. Check: put
-       a continuity tester across the two outer pins, slide slowly; it must never beep.
-     - Current limit: everything on the switched rail flows through the switch (SS12D10
-       typically rated 0.5A) and the Pico's VBUS-VSYS diode (1A). Firmware brightness cap must
-       keep total LED current under ~0.5A, including ~1mA per LED when off.
-     - LED bulk capacitor: 220-470uF. Larger ones cause an inrush current spike through the
-       switch at power-on.
+     - LEDs and 74AHCT125 are powered from VBUS (USB 5V, Pico pin 40), the TFT from 3V3.
+       The Pico, screen and LEDs are always powered while USB is connected.
+     - Total LED current must stay within what the USB port provides (~0.5A); the firmware
+       brightness cap takes care of this. Each WS2812 draws ~1mA even when dark.
+     - LED bulk capacitor: 220-470uF across the LED supply, close to the strips.
    - Later, we may switch to rechargeable Li-Ion battery.
      - Then we'll need a switch and DC/DC boost for LEDs.

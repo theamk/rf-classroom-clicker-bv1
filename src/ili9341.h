@@ -3,6 +3,7 @@
 #ifndef ILI9341_H
 #define ILI9341_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "font.h"
@@ -22,6 +23,9 @@
 #define COLOR_NAVY RGB565(0, 0, 128)
 
 void ili9341_init(void);
+// Turns the display and backlight off (panel asleep) or back on. Display
+// memory is kept, but callers normally redraw after turning it on.
+void ili9341_set_power(bool on);
 void ili9341_fill_rect(int x, int y, int w, int h, uint16_t color);
 // Draws text clipped to the screen; returns the x after the last character.
 int ili9341_draw_text(int x, int y, const char *text, const font_t *font, uint16_t fg, uint16_t bg);

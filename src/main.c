@@ -7,14 +7,20 @@
 //           previous/next user, long-press "Setup" assigns the last received
 //           code, short-press "Setup" saves (if changed) and exits
 //
+// POWER switch: when it connects GP7 to GND, the station appears off: the
+// TFT and its backlight are off, LEDs are dark, and buttons and remotes are
+// ignored. Turning it back on starts fresh in normal mode (unsaved setup
+// changes are discarded, answers cleared). The Pico itself keeps running.
+//
 // Buttons can also be simulated over USB serial:
 //   c  Clear all     f  Clear first     s  Setup (short)     l  Setup (long)
+//   p  toggle power (until the POWER switch next changes)
 //
 // Besides radio logs (see radio.h), events are logged over USB serial:
 //   ANSWER user=05 answer=B t=12.3s
 //   IGNORED unknown remote id=0x716d6 / IGNORED user=05 btn=0x6
 //   CLEAR all / CLEAR first user=05
-//   MODE setup / MODE normal / MASK on / MASK off
+//   MODE setup / MODE normal / MASK on / MASK off / POWER on / POWER off
 //   SETUP <result> / CONFIG <status>
 
 #include <inttypes.h>
@@ -39,9 +45,10 @@
 
 typedef enum { MODE_NORMAL, MODE_SETUP } app_mode_t;
 
-typedef enum { BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, NUM_BUTTONS } button_id_t;
+typedef enum { BTN_POWER, BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, NUM_BUTTONS } button_id_t;
 
 static const uint button_pins[NUM_BUTTONS] = {
+    [BTN_POWER] = PIN_SW_POWER,
     [BTN_MASK] = PIN_BTN_MASK_ANSWERS,
     [BTN_CLEAR_ALL] = PIN_BTN_CLEAR_ALL,
     [BTN_CLEAR_FIRST] = PIN_BTN_CLEAR_FIRST,
@@ -53,6 +60,7 @@ static uint32_t users[NUM_USERS];  // saved assignment, used in normal mode
 static setup_state_t setup;        // working copy while in setup mode
 static answers_t answers;
 static bool mask;
+static bool power_on = true;
 static button_t buttons[NUM_BUTTONS];
 
 static const uint32_t *current_users(void) {
@@ -65,6 +73,9 @@ static void message(const char *text) {
 }
 
 static void on_press(uint32_t code, uint64_t first_frame_us) {
+    if (!power_on) {
+        return;
+    }
     if (mode == MODE_SETUP) {
         setup_on_press(&setup, code);
     }
@@ -134,7 +145,35 @@ static void teach(void) {
     message(text);
 }
 
+static void set_power(bool on) {
+    if (on == power_on) {
+        return;
+    }
+    power_on = on;
+    if (on) {
+        ili9341_set_power(true);
+        mode = MODE_NORMAL;
+        answers_clear_all(&answers, time_us_64());
+        answers_screen_status("", COLOR_GRAY);
+        screen_reset(ANSWERS_SCREEN_FONT);
+    } else {
+        // TODO: turn off WS2812 LEDs once they are implemented
+        gpio_put(PICO_DEFAULT_LED_PIN, 0);
+        ili9341_set_power(false);
+    }
+    printf("POWER %s\n", on ? "on" : "off");
+}
+
 static void handle_button(button_id_t id, unsigned events) {
+    if (id == BTN_POWER) {
+        if (events & (BUTTON_PRESS | BUTTON_RELEASE)) {
+            set_power(!buttons[BTN_POWER].pressed);
+        }
+        return;
+    }
+    if (!power_on) {
+        return;
+    }
     if (id == BTN_MASK) {
         if (events & (BUTTON_PRESS | BUTTON_RELEASE)) {
             mask = buttons[BTN_MASK].pressed;
@@ -202,6 +241,7 @@ static void serial_poll(void) {
     case 'f': handle_button(BTN_CLEAR_FIRST, BUTTON_PRESS); break;
     case 's': handle_button(BTN_SETUP, BUTTON_SHORT); break;
     case 'l': handle_button(BTN_SETUP, BUTTON_LONG); break;
+    case 'p': set_power(!power_on); break;
     default: break;
     }
 }
@@ -226,13 +266,17 @@ int main(void) {
     radio_init(on_press);
     ili9341_init();
     screen_reset(ANSWERS_SCREEN_FONT);
+    if (buttons[BTN_POWER].pressed) {
+        set_power(false);
+    }
 
     bool was_connected = false;
     uint64_t last_render_us = 0;
     while (true) {
         bool connected = stdio_usb_connected();
         if (connected && !was_connected) {
-            printf("READY clicker, %s mode, keys: c f s l\n", mode == MODE_SETUP ? "setup" : "normal");
+            printf("READY clicker, %s mode, power %s, keys: c f s l p\n", mode == MODE_SETUP ? "setup" : "normal",
+                   power_on ? "on" : "off");
             printf("CONFIG %s, %d remotes\n", loaded ? "loaded" : "empty", count_users());
         }
         was_connected = connected;
@@ -240,6 +284,10 @@ int main(void) {
         radio_poll();
         buttons_poll();
         serial_poll();
+        if (!power_on) {
+            sleep_ms(1);
+            continue;
+        }
         gpio_put(PICO_DEFAULT_LED_PIN, radio_any_held());
 
         uint64_t now = time_us_64();
