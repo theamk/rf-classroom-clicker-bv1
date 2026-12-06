@@ -46,7 +46,8 @@ Teacher console Controls:
   - Clear all
   - Clear first (use to implement "press button if you want to ask a question" functionality)
   - Setup (used to enter setup mode)
-  - Test LEDs (runs animation on studend and teacher leds)
+  - Test LEDs (runs animation on studend and teacher leds: users 1-16 lit in turn, then all
+    red, green, blue and white; about 3.6 seconds)
 - An small screen to show each response in order received, and time to respond.
 
 Setup mode:
@@ -95,8 +96,15 @@ Teacher Station Wiring
    - SDO/MISO -> no connect
 - WS2812 LED strip: two separate ones, buffered with 74AHCT125
   - LEDs and 74AHCT125 are powered from VBUS (see power stage)
-  - Student-facing LED strip: at GP14
-  - Teacher-facing LED strip: at GP15
+  - Student-facing LED strip: at GP14, 16 LEDs, LED 1 = user 1
+  - Teacher-facing LED strip: at GP15, two 8-LED bars chained: left bar (users 1-8), then
+    right bar (users 9-16), each top to bottom
+  - If a strip or bar is wired in the opposite direction, add -D LEDS_STUDENT_REVERSED=1,
+    -D LEDS_TEACHER_LEFT_REVERSED=1 or -D LEDS_TEACHER_RIGHT_REVERSED=1 to build_flags
+    in platformio.ini. "Test LEDs" lights users 1-16 in order, which shows the wiring.
+  - Brightness: student LEDs at 160/255, teacher at half that. If a frame's estimated
+    current exceeds 300mA (assuming 20mA per color channel at full), all LEDs are dimmed
+    evenly to fit, e.g. for all-white during MASK or LED test. See src/led_frame.h.
 - UX inputs, all short to ground:
    - "Hide Answers" -> GP2
    - "Clear all" -> GP3

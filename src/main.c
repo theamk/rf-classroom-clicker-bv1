@@ -7,6 +7,9 @@
 //           previous/next user, long-press "Setup" assigns the last received
 //           code, short-press "Setup" saves (if changed) and exits
 //
+// LEDs: one light per user on each strip (see led_frame.h). "LED test"
+// lights users 1-16 in turn, then all red, green, blue and white.
+//
 // POWER switch: when it connects GP7 to GND, the station appears off: the
 // TFT and its backlight are off, LEDs are dark, and buttons and remotes are
 // ignored. Turning it back on starts fresh in normal mode (unsaved setup
@@ -14,14 +17,14 @@
 //
 // Buttons can also be simulated over USB serial:
 //   c  Clear all     f  Clear first     s  Setup (short)     l  Setup (long)
-//   p  toggle power (until the POWER switch next changes)
+//   t  LED test      p  toggle power (until the POWER switch next changes)
 //
 // Besides radio logs (see radio.h), events are logged over USB serial:
 //   ANSWER user=05 answer=B t=12.3s
 //   IGNORED unknown remote id=0x716d6 / IGNORED user=05 btn=0x6
 //   CLEAR all / CLEAR first user=05
 //   MODE setup / MODE normal / MASK on / MASK off / POWER on / POWER off
-//   SETUP <result> / CONFIG <status>
+//   SETUP <result> / CONFIG <status> / LEDTEST start / LEDTEST done
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -32,6 +35,8 @@
 #include "config_flash.h"
 #include "ev1527.h"
 #include "ili9341.h"
+#include "led_frame.h"
+#include "leds.h"
 #include "pico/stdio_usb.h"
 #include "pico/stdlib.h"
 #include "pins.h"
@@ -45,7 +50,7 @@
 
 typedef enum { MODE_NORMAL, MODE_SETUP } app_mode_t;
 
-typedef enum { BTN_POWER, BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, NUM_BUTTONS } button_id_t;
+typedef enum { BTN_POWER, BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, BTN_TEST_LEDS, NUM_BUTTONS } button_id_t;
 
 static const uint button_pins[NUM_BUTTONS] = {
     [BTN_POWER] = PIN_SW_POWER,
@@ -53,6 +58,7 @@ static const uint button_pins[NUM_BUTTONS] = {
     [BTN_CLEAR_ALL] = PIN_BTN_CLEAR_ALL,
     [BTN_CLEAR_FIRST] = PIN_BTN_CLEAR_FIRST,
     [BTN_SETUP] = PIN_BTN_SETUP,
+    [BTN_TEST_LEDS] = PIN_BTN_TEST_LEDS,
 };
 
 static app_mode_t mode = MODE_NORMAL;
@@ -61,6 +67,8 @@ static setup_state_t setup;        // working copy while in setup mode
 static answers_t answers;
 static bool mask;
 static bool power_on = true;
+static bool led_test_active;
+static uint64_t led_test_start_us;
 static button_t buttons[NUM_BUTTONS];
 
 static const uint32_t *current_users(void) {
@@ -157,11 +165,31 @@ static void set_power(bool on) {
         answers_screen_status("", COLOR_GRAY);
         screen_reset(ANSWERS_SCREEN_FONT);
     } else {
-        // TODO: turn off WS2812 LEDs once they are implemented
+        led_test_active = false;
+        leds_off();
         gpio_put(PICO_DEFAULT_LED_PIN, 0);
         ili9341_set_power(false);
     }
     printf("POWER %s\n", on ? "on" : "off");
+}
+
+static void start_led_test(void) {
+    led_test_active = true;
+    led_test_start_us = time_us_64();
+    screen_message("LED test", led_test_start_us, LED_TEST_MS * 1000u);
+    printf("LEDTEST start\n");
+}
+
+static void update_leds(uint64_t now) {
+    rgb_t student[NUM_USERS], teacher[NUM_USERS];
+    if (led_test_active && !led_frame_test((uint32_t)((now - led_test_start_us) / 1000), student, teacher)) {
+        led_test_active = false;
+        printf("LEDTEST done\n");
+    }
+    if (!led_test_active) {
+        led_frame_answers(&answers, mask, student, teacher);
+    }
+    leds_show(student, teacher);
 }
 
 static void handle_button(button_id_t id, unsigned events) {
@@ -172,6 +200,12 @@ static void handle_button(button_id_t id, unsigned events) {
         return;
     }
     if (!power_on) {
+        return;
+    }
+    if (id == BTN_TEST_LEDS) {
+        if (events & BUTTON_PRESS) {
+            start_led_test();
+        }
         return;
     }
     if (id == BTN_MASK) {
@@ -241,6 +275,7 @@ static void serial_poll(void) {
     case 'f': handle_button(BTN_CLEAR_FIRST, BUTTON_PRESS); break;
     case 's': handle_button(BTN_SETUP, BUTTON_SHORT); break;
     case 'l': handle_button(BTN_SETUP, BUTTON_LONG); break;
+    case 't': handle_button(BTN_TEST_LEDS, BUTTON_PRESS); break;
     case 'p': set_power(!power_on); break;
     default: break;
     }
@@ -264,6 +299,7 @@ int main(void) {
     answers_clear_all(&answers, time_us_64());
     buttons_init();
     radio_init(on_press);
+    leds_init();
     ili9341_init();
     screen_reset(ANSWERS_SCREEN_FONT);
     if (buttons[BTN_POWER].pressed) {
@@ -275,7 +311,7 @@ int main(void) {
     while (true) {
         bool connected = stdio_usb_connected();
         if (connected && !was_connected) {
-            printf("READY clicker, %s mode, power %s, keys: c f s l p\n", mode == MODE_SETUP ? "setup" : "normal",
+            printf("READY clicker, %s mode, power %s, keys: c f s l t p\n", mode == MODE_SETUP ? "setup" : "normal",
                    power_on ? "on" : "off");
             printf("CONFIG %s, %d remotes\n", loaded ? "loaded" : "empty", count_users());
         }
@@ -297,6 +333,7 @@ int main(void) {
             } else {
                 answers_screen_render(&answers, users, mask, now);
             }
+            update_leds(now);
             last_render_us = now;
         }
         sleep_ms(1);

@@ -72,7 +72,8 @@ between LEDs 2-3 and 6-7. See `img/ws2812-8.png`.
 - Bosses as tall as the LEDs (1.6 mm), so the LEDs rest against the wall. Screws: M2 x 4 mm.
 - Wiring: chain the bars so the left bar runs top to bottom (users 1-8), then the right bar top
   to bottom (users 9-16). This matches the two columns on the screen. Check which end of each bar
-  is DIN; the firmware can remap the order if needed.
+  is DIN; if a bar runs the other way, the firmware can reverse it (see the wiring section in
+  the top-level README.md).
 
 **Control board**: a perfboard strip, 27 x 7 holes (68.6 x 17.8 mm), carrying all controls as a
 single assembly. Left to right as seen from the front:
