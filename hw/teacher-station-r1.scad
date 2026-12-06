@@ -133,18 +133,29 @@ SW_LEVER_W = 4;    // measured 3.9
 SW_LEVER_L = 4;    // along travel, measured 3.9
 SW_LEVER_H = 4.8;  // above body
 SW_TRAVEL = 2.5;
-SW_SLOT_W = 4;     // slot in front wall, across travel
-SW_SLOT_L = 7.5;   // along travel (as in example-box-7x9-18650)
-// The switch bodies end up ~0.15 mm from the side walls, so the walls get a
-// shallow pocket giving this much clearance around each body.
+SW_SLOT_CLEARANCE = 0.3;  // per side, around the lever
+SW_SLOT_W = SW_LEVER_W + 2 * SW_SLOT_CLEARANCE;              // across travel
+SW_SLOT_L = SW_LEVER_L + SW_TRAVEL + 2 * SW_SLOT_CLEARANCE;  // along travel
+// Minimum clearance around the switch bodies; if they are closer than this
+// to the side walls, the walls get a shallow pocket behind them.
 SW_CLEARANCE = 0.5;
 
-// 12x12 tactile button, 7.3 mm total height, with a round cap
+// 12x12 tactile button, 7.3 mm total height, with a mushroom-shaped round
+// cap: 11.5 mm diameter, 5.7 mm tall including a 12.7 mm x 1.1 mm flange at
+// the bottom. The cap goes through the front wall; the flange stays behind it
+// and keeps the cap from being pulled off.
 BTN12_BODY_H = 3.6;
 BTN12_STEM_H = 7.3;
-BTN12_CAP_D = 12.7;   // wider border around the cap
+BTN12_CAP_D = 11.5;
+BTN12_CAP_H = 5.7;
+BTN12_FLANGE_D = 12.7;
+BTN12_FLANGE_H = 1.1;
 BTN12_CAP_TOP = 11.5; // cap top above board
+BTN12_CAP_BOTTOM = BTN12_CAP_TOP - BTN12_CAP_H;  // above board
 BTN12_HOLE_D = BTN12_CAP_D + 0.7;
+// Clearance around the flange: relief cut into the mounting ribs, and a
+// shallow ring recess in the front wall's inner face if the flange reaches it.
+BTN12_FLANGE_CLEARANCE = 0.3;
 
 // 12x12 tactile button with a round 6.5 mm plunger, no cap
 BTN12P_PLUNGER_D = 6.5;
@@ -248,7 +259,11 @@ module control_part(type) {
             cube([SW_LEVER_W, SW_LEVER_L, SW_LEVER_H]);
     } else if (type == "btn12") {
         color("dimgray") translate([-6, -6, 0]) cube([12, 12, BTN12_BODY_H]);
-        color("yellow") translate([0, 0, BTN12_BODY_H]) cylinder(d = BTN12_CAP_D, h = BTN12_CAP_TOP - BTN12_BODY_H);
+        color("gray") cylinder(d = 3.5, h = BTN12_STEM_H);
+        color("yellow") translate([0, 0, BTN12_CAP_BOTTOM]) {
+            cylinder(d = BTN12_FLANGE_D, h = BTN12_FLANGE_H);
+            cylinder(d = BTN12_CAP_D, h = BTN12_CAP_H);
+        }
     } else if (type == "btn12p") {
         color("dimgray") translate([-6, -6, 0]) cube([12, 12, BTN12_BODY_H]);
         color("black") cylinder(d = BTN12P_PLUNGER_D, h = BTN12P_H);
@@ -282,6 +297,10 @@ module control_board_cutouts() {
                 cube([SW_BODY_W + 2 * c, SW_BODY_L + 2 * c, CTL_STANDOFF + E]);
         } else if ($ctl_type == "btn12") {
             cylinder(d = BTN12_HOLE_D, h = WALL + 2 * E);
+            // room for the cap flange: in the mounting ribs, and in the wall
+            c = BTN12_FLANGE_CLEARANCE;
+            translate([0, 0, -CTL_STANDOFF + BTN12_CAP_BOTTOM - c])
+                cylinder(d = BTN12_FLANGE_D + 2 * c, h = BTN12_FLANGE_H + 2 * c);
         } else if ($ctl_type == "btn12p") {
             cylinder(d = BTN12P_HOLE_D, h = WALL + 2 * E);
         }
@@ -356,7 +375,13 @@ echo(str("Control board ", CTL_W, " x ", CTL_H, ": ", CTL_X, " mm to side walls,
 for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at hole ", p[1], ", x = ", CTL_X + ctl_x(p[1])));
 echo(str("Control board with slide switch overhang: ", ctl_x(CTL_COLS) - ctl_x(1) + SW_BODY_W,
          " mm, clearance to side walls ", CTL_X + ctl_x(1) - SW_BODY_W / 2, " mm, side wall pocket ",
-         SW_CLEARANCE - (CTL_X + ctl_x(1) - SW_BODY_W / 2), " mm deep"));
+         max(0, SW_CLEARANCE - (CTL_X + ctl_x(1) - SW_BODY_W / 2)), " mm deep"));
+echo(str("Protrusion through the front: caps ", BTN12_CAP_TOP - CTL_STANDOFF - WALL, " mm, SETUP plunger ",
+         BTN12P_H - CTL_STANDOFF - WALL, " mm, slide levers ", SW_LEVER_H - WALL, " mm"));
+echo(str("Slide lever slot ", SW_SLOT_W, " x ", SW_SLOT_L, " mm"));
+echo(str("Cap flange: ", BTN12_CAP_BOTTOM - BTN12_BODY_H, " mm above button body, its top ",
+         BTN12_CAP_BOTTOM + BTN12_FLANGE_H - CTL_STANDOFF, " mm past the wall's inner face; wall recess ",
+         max(0, BTN12_CAP_BOTTOM + BTN12_FLANGE_H + BTN12_FLANGE_CLEARANCE - CTL_STANDOFF), " mm deep"));
 echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",
          TFT_X - LED_LEFT_X - LED_PCB_W, " mm to screen"));
 

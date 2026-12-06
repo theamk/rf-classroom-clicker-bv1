@@ -24,7 +24,7 @@ mounting block dimensions.
 
 ### Layout
 
-Front view, inner dimensions 70.5 x 90.5 mm:
+Front view, inner dimensions 71.5 x 91.5 mm:
 
 ```
 +-------------------------------+
@@ -47,8 +47,8 @@ Front view, inner dimensions 70.5 x 90.5 mm:
   lid. Print it front face down.
 - The back is closed by a 7x9 cm perfboard, which carries the Pico and other electronics. It sits
   on the mounting blocks, recessed inside the walls, and is held by 4 screws into the blocks.
-- Parameters: `WALL` (2 mm) is the thickness of all walls, and `INNER_Z` (25 mm) is the internal
-  height from the front wall to the lid PCB. Outer size with defaults is 74.5 x 94.5 x 29 mm.
+- Parameters: `WALL` (2 mm) is the thickness of all walls, and `INNER_Z` (35 mm) is the internal
+  height from the front wall to the lid PCB. Outer size with defaults is 75.5 x 95.5 x 39 mm.
 
 ### Parts
 
@@ -94,8 +94,8 @@ front (`CTL_PARTS`):
   the strip.
 - The slide switches are mounted vertically, so they slide up/down. They sit on the first and
   last hole, so their bodies overhang the board ends by about 2 mm. That makes the assembly
-  70.2 mm wide in the 70.5 mm inner space; the side walls have 0.35 mm deep pockets behind
-  the switches for clearance (`SW_CLEARANCE`).
+  70.2 mm wide, leaving 0.65 mm to each side wall. (If the box gets narrower, the side walls
+  automatically get shallow pockets behind the switches to keep `SW_CLEARANCE` = 0.5 mm.)
 - The board hangs `CTL_STANDOFF` (= switch body height) behind the front wall, so the slide
   switch bodies rest against the wall when the levers are pushed.
 - Mounting: holes 8 and 19, at both edges of the strip, are drilled out to 2.2 mm (4 screws).
@@ -103,10 +103,19 @@ front (`CTL_PARTS`):
   wall has a 2.6 mm wide rib along each of these columns, across the whole strip. The ribs also
   support the board where the buttons are pressed. The pilot holes are 1.6 mm, tight for M2,
   because the ribs are narrow. Screws: M2 x 8 mm.
+- Button caps are mushroom-shaped: 11.5 mm diameter, 5.7 mm tall including a 12.7 mm x 1.1 mm
+  flange at the bottom, sitting 2.2 mm above the button body. The cap goes through the front
+  wall and sticks out 2.7 mm; the flange stays behind the wall and keeps the cap from being
+  pulled off. The flange would reach 0.1 mm past the wall's inner face, so the wall has a
+  0.4 mm deep ring recess around each cap hole, and the mounting ribs have a small relief where
+  a flange passes next to them (0.3 mm clearance in both).
+- The SETUP button's plunger (9 mm above the board) is almost flush with the front face
+  (0.2 mm proud), which helps avoid pressing it by accident.
+- Slide levers (3.9 x 3.9 mm, 2.5 mm travel) stick out 2.8 mm.
 - Front wall openings:
-  - 7.5 x 4 mm slots for the slide switch levers
-  - 12.2 mm round holes for the 12x12 buttons with caps (about 11.5 mm)
-  - a 7 mm round hole for the SETUP button's plunger
+  - 4.6 x 7.1 mm slots for the slide switch levers (lever plus travel, 0.3 mm clearance)
+  - 12.2 mm round holes for the 11.5 mm button caps
+  - a 7 mm round hole for the SETUP button's 6.5 mm plunger
 - POWER: for now the station runs from the Pico's USB port, and POWER is an ordinary input:
   when it connects GP7 to GND, the firmware turns off the screen and all LEDs, so the station
   appears off. Use the common pin and one outer pin; the slider position that closes them is
@@ -185,16 +194,15 @@ Details:
 
 ### Space budget
 
-- Width: the screen plus both LED bars take 67.1 mm of the 70.5 mm inner width, leaving 2.35 mm
+- Width: the screen plus both LED bars take 67.1 mm of the 71.5 mm inner width, leaving 2.6 mm
   between each bar and the wall, and between each bar and the screen.
-- Height: the screen takes the top 70 mm, and the control board fits in the remaining 20.3 mm,
-  with 2.5 mm to spare above and below.
-- Depth (`INNER_Z` = 25 mm), from the front: the screen stack takes about 7 mm (glass 2.4 + PCB 1.6
-  + SD slot on the back). Wires from its rear header add more. A Pico on headers on the lid takes
-  about 12 mm. This fits if the screen wires are soldered directly or use a right-angle header,
-  and the Pico isn't directly behind the screen header. Increase `INNER_Z` if standard dupont
-  connectors are used. The control board's back side, including solder joints, is about 10 mm
-  behind the front wall, so it leaves 15 mm above the lid.
+- Height: the screen takes the top 70 mm, and the control board fits in the remaining 21.3 mm,
+  with 3 mm to spare above and below.
+- Depth (`INNER_Z` = 35 mm), from the front: the screen stack takes about 7 mm (glass 2.4 + PCB 1.6
+  + SD slot on the back), plus its rear header and wires. The control board's back side,
+  including solder joints, is about 10.5 mm behind the front wall. That leaves about 24 mm above
+  the lid PCB for the Pico on headers (about 12 mm) and the wiring. The lid mounting blocks are
+  5 mm tall (`MNT_HEIGHT`).
 
 ### Open items
 
