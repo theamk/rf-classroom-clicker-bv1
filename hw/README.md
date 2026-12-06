@@ -182,22 +182,6 @@ Details:
    - Later, we may switch to rechargeable Li-Ion battery.
      - Then we'll need a switch and DC/DC boost for LEDs.
 
-### Measure before printing
-
-The product images only give the PCB outlines and the screen's mounting hole positions. These
-values were estimated from photos (marked `ESTIMATE` in the .scad file) and need checking with
-calipers:
-- Screen: glass size, thickness and position (`TFT_GLASS_*`), active area center (`TFT_ACTIVE_CY`),
-  mounting hole diameter (`TFT_HOLE_D`). The window size is fixed by the panel spec; only its
-  position is estimated.
-- LED bars: LED center offset from the edge (`LED_CX`), mounting hole position and diameter
-  (`LED_HOLE_X`, `LED_HOLE_D`). With the estimates, the LED bosses clear the neighbouring LEDs by
-  only about 0.1 mm.
-- Control board: SS12D10 body height and lever size/travel (`SW_*`; the body height sets the
-  board depth), 12x12 button body height, cap diameter and cap height (`BTN12_*`), and the
-  height of the SETUP button's plunger (`BTN12P_H`, assumed 10 mm above the board, which sticks
-  out 1.5 mm). Also check the SS12D10 pin pitch against the 2.54 mm grid; if it doesn't match,
-  bend the pins or drill the holes.
 
 ### Space budget
 

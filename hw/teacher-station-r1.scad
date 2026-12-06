@@ -20,10 +20,10 @@ MODE = "auto";  // [auto, print, assembly]
 
 /* [Box] */
 WALL = 2;
-INNER_Z = 25;  // internal height, front wall to lid PCB
+INNER_Z = 35;  // internal height, front wall to lid PCB
 
-LID_PCB_X = 70;
-LID_PCB_Y = 90;
+LID_PCB_X = 71;
+LID_PCB_Y = 91;
 LID_PCB_T = 1.6;
 INNER_X = LID_PCB_X + 0.5;
 INNER_Y = LID_PCB_Y + 0.5;
@@ -31,7 +31,7 @@ INNER_Y = LID_PCB_Y + 0.5;
 // lid PCB mounting holes, offsets from PCB edges (from example-box-7x9-18650)
 MNT_OFFS_X = 2.5;
 MNT_OFFS_Y = 3.5;
-MNT_HEIGHT = 10;
+MNT_HEIGHT = 5;
 MNT_HOLE_D = 2;
 
 /* [Screws] */
@@ -47,17 +47,17 @@ TFT_PCB_W = 40.1;
 TFT_PCB_H = 67.2;
 TFT_PCB_T = 1.6;
 TFT_HOLE_INSET = 3.0;  // hole centers from PCB edges: (67.2-61.2)/2, (40.1-34.1)/2
-TFT_HOLE_D = 3.0;      // ESTIMATE
-TFT_GLASS_W = 37.7;    // ESTIMATE
-TFT_GLASS_H = 54.6;    // ESTIMATE
-TFT_GLASS_T = 2.4;     // ESTIMATE
+TFT_HOLE_D = 3.0;      // From photo
+TFT_GLASS_W = 37.7;    // From photo
+TFT_GLASS_H = 54.6;    // From photo
+TFT_GLASS_T = 2.4;     // From photo
 TFT_GLASS_X = (TFT_PCB_W - TFT_GLASS_W) / 2;
-TFT_GLASS_Y = 5.5;     // ESTIMATE: glass bottom edge from PCB bottom
+TFT_GLASS_Y = 5.5;     // From photo: glass bottom edge from PCB bottom
 // active area: 2.2" 240x320 panels are 33.84 x 45.12 mm
 TFT_ACTIVE_W = 33.84;
 TFT_ACTIVE_H = 45.12;
 TFT_ACTIVE_CX = TFT_PCB_W / 2;
-TFT_ACTIVE_CY = 31.5;  // ESTIMATE: active area center from PCB bottom
+TFT_ACTIVE_CY = 31.5;  // From photo: active area center from PCB bottom
 TFT_WINDOW_MARGIN = 0.5;  // window is this much larger than the active area
 TFT_WINDOW_CHAMFER = 1.0; // outward chamfer of the window on the front face
 TFT_BOSS_D = 4.5;
@@ -77,9 +77,9 @@ LED_COUNT = 8;
 LED_PITCH = LED_PCB_H / LED_COUNT;
 LED_SIZE = 5;
 LED_H = 1.6;       // 5050 package height
-LED_CX = 7.3;      // ESTIMATE: LED centers from the bar's left edge
-LED_HOLE_X = 3.2;  // ESTIMATE: holes between LEDs 2-3 and 6-7
-LED_HOLE_D = 3.0;  // ESTIMATE
+LED_CX = 7.1;      // LED centers from the bar's left edge
+LED_HOLE_X = 2.3;  // holes between LEDs 2-3 and 6-7
+LED_HOLE_D = 3.1;
 LED_HOLES_Y = [2 * LED_PITCH, 6 * LED_PITCH];
 LED_WINDOW = 5.4;  // square window over each LED
 LED_BOSS_D = 3.6;  // small, to clear the neighbouring LEDs
@@ -128,11 +128,11 @@ function ctl_x(hole) = (hole - 0.5) * PITCH;
 // last hole, so its body overhangs the board ends by ~2 mm.
 SW_BODY_W = 6.7;
 SW_BODY_L = 12.7;
-SW_BODY_H = 6.5;   // ESTIMATE
-SW_LEVER_W = 2;    // ESTIMATE
-SW_LEVER_L = 2;    // ESTIMATE, along travel
-SW_LEVER_H = 4;    // ESTIMATE, above body
-SW_TRAVEL = 3;     // ESTIMATE
+SW_BODY_H = 6.8;
+SW_LEVER_W = 4;    // measured 3.9
+SW_LEVER_L = 4;    // along travel, measured 3.9
+SW_LEVER_H = 4.8;  // above body
+SW_TRAVEL = 2.5;
 SW_SLOT_W = 4;     // slot in front wall, across travel
 SW_SLOT_L = 7.5;   // along travel (as in example-box-7x9-18650)
 // The switch bodies end up ~0.15 mm from the side walls, so the walls get a
@@ -140,15 +140,15 @@ SW_SLOT_L = 7.5;   // along travel (as in example-box-7x9-18650)
 SW_CLEARANCE = 0.5;
 
 // 12x12 tactile button, 7.3 mm total height, with a round cap
-BTN12_BODY_H = 3.8;  // ESTIMATE
+BTN12_BODY_H = 3.6;
 BTN12_STEM_H = 7.3;
-BTN12_CAP_D = 11.5;  // ESTIMATE
-BTN12_CAP_TOP = 10.3; // ESTIMATE: cap top above board
+BTN12_CAP_D = 12.7;   // wider border around the cap
+BTN12_CAP_TOP = 11.5; // cap top above board
 BTN12_HOLE_D = BTN12_CAP_D + 0.7;
 
 // 12x12 tactile button with a round 6.5 mm plunger, no cap
 BTN12P_PLUNGER_D = 6.5;
-BTN12P_H = 10;       // ESTIMATE: plunger top above board
+BTN12P_H = 9;
 BTN12P_HOLE_D = BTN12P_PLUNGER_D + 0.5;
 
 // The board sits so the slide switch bodies rest against the front wall.
