@@ -85,7 +85,7 @@ static void on_press(uint32_t code, uint64_t first_frame_us) {
     case PRESS_BAD_BUTTON:
     default:
         printf("IGNORED user=%02d btn=0x%" PRIx32 "\n", user + 1, EV1527_BUTTONS(code));
-        snprintf(text, sizeof text, "User %02d: ignored btn %" PRIX32, user + 1, EV1527_BUTTONS(code));
+        snprintf(text, sizeof text, "%02d: ignored btn %" PRIX32, user + 1, EV1527_BUTTONS(code));
         break;
     }
     answers_screen_status(text, COLOR_GRAY);
@@ -94,7 +94,7 @@ static void on_press(uint32_t code, uint64_t first_frame_us) {
 static void enter_setup(void) {
     setup_init(&setup, users);
     mode = MODE_SETUP;
-    screen_reset();
+    screen_reset(SETUP_SCREEN_FONT);
     printf("MODE setup\n");
 }
 
@@ -108,7 +108,7 @@ static void exit_setup(void) {
     mode = MODE_NORMAL;
     answers_clear_all(&answers, time_us_64());
     answers_screen_status("", COLOR_GRAY);
-    screen_reset();
+    screen_reset(ANSWERS_SCREEN_FONT);
     printf("MODE normal\n");
 }
 
@@ -225,7 +225,7 @@ int main(void) {
     buttons_init();
     radio_init(on_press);
     ili9341_init();
-    screen_reset();
+    screen_reset(ANSWERS_SCREEN_FONT);
 
     bool was_connected = false;
     uint64_t last_render_us = 0;

@@ -57,7 +57,8 @@ screws into blind pilot holes (`SCREW_PILOT_D` = 1.8 mm), which stop 0.6 mm shor
 
 **Screen**: 2.2" 240x320 SPI TFT with ILI9341 (red PCB, 9-pin header plus SD card slot). See
 `img/tft22-dimensions.jpg` and `img/tft22-image.png`.
-- It is mounted in portrait, with the 9-pin header at the top.
+- It is mounted in portrait, with the 9-pin header at the top. The firmware's `TFT_MADCTL` setting
+  (in `src/ili9341.c`) must match: 0x88 for header at the top, 0x48 if the picture is upside down.
 - The front wall has a window over the active area (33.84 x 45.12 mm, plus 0.5 mm margin). The
   window is chamfered outwards on the front face for a better viewing angle.
 - Four bosses as tall as the glass, so the glass rests against the wall. Screws: M2 x 5 mm
@@ -139,6 +140,3 @@ calipers:
 - USB access: the station is powered from the Pico's USB port, which needs a cutout in a side wall
   once the Pico's position on the lid PCB is decided.
 - Student-facing LED strip: placement and mounting not designed yet.
-- Firmware: the current screen layouts are landscape (26 x 10 characters). Portrait gives 20 x 13
-  characters at the same font size, so the layouts need redoing, along with the TFT orientation
-  setting (`TFT_MADCTL`).

@@ -12,10 +12,11 @@
 #define TFT_SPI_HZ 32000000
 #endif
 
-// MADCTL: MV (row/column exchange) for landscape, BGR panel order.
-// Use 0xE8 instead if the picture is upside down.
+// MADCTL: portrait, BGR panel order. 0x88 (MY) puts the module's pin header
+// at the top, as mounted in the enclosure. Use 0x48 (MX) if the picture is
+// upside down.
 #ifndef TFT_MADCTL
-#define TFT_MADCTL 0x28
+#define TFT_MADCTL 0x88
 #endif
 
 #define CMD_SWRESET 0x01
