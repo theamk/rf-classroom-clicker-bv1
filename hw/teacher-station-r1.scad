@@ -91,33 +91,41 @@ LED_LEFT_X = TFT_X / 2 - LED_PCB_W / 2;
 LED_Y = TFT_Y + TFT_PCB_H / 2 - LED_PCB_H / 2;
 
 /* [Control board: perfboard strip below the screen] */
-// Board coordinates: origin at the board's bottom-left corner. All controls
-// are vertically centered; CTL_PARTS gives their horizontal offsets from the
-// board center, left to right as seen from the front.
+// Board coordinates: origin at the board's bottom-left corner. Positions are
+// given as perfboard hole numbers along the strip, 1-26 left to right as
+// seen from the front; all controls are centered across the strip.
 PITCH = 2.54;
-CTL_COLS = 27;
-CTL_ROWS = 7;
+CTL_COLS = 26;
+CTL_ROWS = 6;
 CTL_W = CTL_COLS * PITCH;
 CTL_H = CTL_ROWS * PITCH;
 CTL_T = 1.6;
 CTL_X = (INNER_X - CTL_W) / 2;
 CTL_Y = (TFT_Y - CTL_H) / 2;  // centered in the space below the screen
-// [type, offset from board center, label]
+// [type, center hole, label]. 12 mm buttons span three holes (e.g. 4-6)
+// with their pins 12.7 mm apart across the strip (holes 1 and 6).
 CTL_PARTS = [
-    ["slide", -10.5 * PITCH, "POWER"],
-    ["btn6", -7.5 * PITCH, "SETUP"],
-    ["btn12", -3 * PITCH, "CLEAR ALL"],
-    ["btn12", 3 * PITCH, "CLEAR FIRST"],
-    ["btn6", 7.5 * PITCH, "LED TEST"],
-    ["slide", 10.5 * PITCH, "MASK"],
+    ["slide", 1, "POWER"],
+    ["btn12", 5, "LED TEST"],
+    ["btn12p", 11, "SETUP"],
+    ["btn12", 16, "CLEAR FIRST"],
+    ["btn12", 22, "CLEAR ALL"],
+    ["slide", 26, "MASK"],
 ];
-// perfboard holes drilled out for M2 screws, [column, row]
-CTL_HOLES = [[0, 0], [0, CTL_ROWS - 1], [13, 0], [13, CTL_ROWS - 1],
-             [CTL_COLS - 1, 0], [CTL_COLS - 1, CTL_ROWS - 1]];
+// Mounting: holes along these columns are drilled out for M2 screws, at
+// both edges of the strip. The gap between button bodies there is only
+// ~3.3 mm, so the front wall has a thin rib along each column instead of
+// round bosses; it also supports the board where the buttons are pressed.
+CTL_MOUNT_COLS = [8, 19];
+CTL_MOUNT_ROWS = [1, 6];
 CTL_HOLE_D = 2.2;
-CTL_BOSS_D = 3.6;  // center bosses clear the 12x12 buttons by ~0.5 mm
+CTL_RIB_W = 2.6;        // clears the 12 mm button bodies by ~0.3 mm
+CTL_PILOT_D = 1.6;      // tight pilot for M2, as the rib is narrow
 
-// SS12D10 slide switch, mounted to slide up/down
+function ctl_x(hole) = (hole - 0.5) * PITCH;
+
+// SS12D10 slide switch, mounted to slide up/down. Centered on the first and
+// last hole, so its body overhangs the board ends by ~2 mm.
 SW_BODY_W = 6.7;
 SW_BODY_L = 12.7;
 SW_BODY_H = 6.5;   // ESTIMATE
@@ -127,6 +135,9 @@ SW_LEVER_H = 4;    // ESTIMATE, above body
 SW_TRAVEL = 3;     // ESTIMATE
 SW_SLOT_W = 4;     // slot in front wall, across travel
 SW_SLOT_L = 7.5;   // along travel (as in example-box-7x9-18650)
+// The switch bodies end up ~0.15 mm from the side walls, so the walls get a
+// shallow pocket giving this much clearance around each body.
+SW_CLEARANCE = 0.5;
 
 // 12x12 tactile button, 7.3 mm total height, with a round cap
 BTN12_BODY_H = 3.8;  // ESTIMATE
@@ -135,12 +146,10 @@ BTN12_CAP_D = 11.5;  // ESTIMATE
 BTN12_CAP_TOP = 10.3; // ESTIMATE: cap top above board
 BTN12_HOLE_D = BTN12_CAP_D + 0.7;
 
-// 6x6 tactile button; a 9.5 mm one sticks out 1 mm, an 8 mm one is
-// recessed 0.5 mm (press with a fingertip or pen)
-BTN6_BODY_H = 3.5;
-BTN6_H = 9.5;
-BTN6_PLUNGER_D = 3.5;
-BTN6_HOLE_D = 4.2;
+// 12x12 tactile button with a round 6.5 mm plunger, no cap
+BTN12P_PLUNGER_D = 6.5;
+BTN12P_H = 10;       // ESTIMATE: plunger top above board
+BTN12P_HOLE_D = BTN12P_PLUNGER_D + 0.5;
 
 // The board sits so the slide switch bodies rest against the front wall.
 CTL_STANDOFF = SW_BODY_H;
@@ -240,9 +249,9 @@ module control_part(type) {
     } else if (type == "btn12") {
         color("dimgray") translate([-6, -6, 0]) cube([12, 12, BTN12_BODY_H]);
         color("yellow") translate([0, 0, BTN12_BODY_H]) cylinder(d = BTN12_CAP_D, h = BTN12_CAP_TOP - BTN12_BODY_H);
-    } else if (type == "btn6") {
-        color("dimgray") translate([-3, -3, 0]) cube([6, 6, BTN6_BODY_H]);
-        color("black") cylinder(d = BTN6_PLUNGER_D, h = BTN6_H);
+    } else if (type == "btn12p") {
+        color("dimgray") translate([-6, -6, 0]) cube([12, 12, BTN12_BODY_H]);
+        color("black") cylinder(d = BTN12P_PLUNGER_D, h = BTN12P_H);
     }
 }
 
@@ -250,30 +259,35 @@ module control_part(type) {
 module control_board_parts() {
     for (p = CTL_PARTS) {
         $ctl_type = p[0];
-        translate([CTL_W / 2 + p[1], CTL_H / 2, 0]) children();
+        translate([ctl_x(p[1]), CTL_H / 2, 0]) children();
     }
 }
 
 module control_board_holes() {
-    for (h = CTL_HOLES) translate([(h[0] + 0.5) * PITCH, (h[1] + 0.5) * PITCH, 0]) children();
+    for (c = CTL_MOUNT_COLS) for (r = CTL_MOUNT_ROWS)
+        translate([ctl_x(c), (r - 0.5) * PITCH, 0]) children();
 }
 
 module control_board_mounts() {
-    control_board_holes() translate([0, 0, -CTL_STANDOFF]) cylinder(d = CTL_BOSS_D, h = CTL_STANDOFF + E);
+    for (c = CTL_MOUNT_COLS)
+        translate([ctl_x(c) - CTL_RIB_W / 2, 0, -CTL_STANDOFF]) cube([CTL_RIB_W, CTL_H, CTL_STANDOFF + E]);
 }
 
 module control_board_cutouts() {
     control_board_parts() translate([0, 0, -E]) {
         if ($ctl_type == "slide") {
             translate([-SW_SLOT_W / 2, -SW_SLOT_L / 2, 0]) cube([SW_SLOT_W, SW_SLOT_L, WALL + 2 * E]);
+            c = SW_CLEARANCE;
+            translate([-SW_BODY_W / 2 - c, -SW_BODY_L / 2 - c, -CTL_STANDOFF])
+                cube([SW_BODY_W + 2 * c, SW_BODY_L + 2 * c, CTL_STANDOFF + E]);
         } else if ($ctl_type == "btn12") {
             cylinder(d = BTN12_HOLE_D, h = WALL + 2 * E);
-        } else if ($ctl_type == "btn6") {
-            cylinder(d = BTN6_HOLE_D, h = WALL + 2 * E);
+        } else if ($ctl_type == "btn12p") {
+            cylinder(d = BTN12P_HOLE_D, h = WALL + 2 * E);
         }
     }
     control_board_holes() translate([0, 0, -CTL_STANDOFF - 1])
-        cylinder(d = SCREW_PILOT_D, h = CTL_STANDOFF + 1 + WALL - FRONT_SKIN);
+        cylinder(d = CTL_PILOT_D, h = CTL_STANDOFF + 1 + WALL - FRONT_SKIN);
 }
 
 // ---------------------------------------------------------------------------
@@ -339,7 +353,10 @@ echo(str("Inner size ", INNER_X, " x ", INNER_Y, " x ", INNER_Z,
          ", outer ", INNER_X + 2 * WALL, " x ", INNER_Y + 2 * WALL, " x ", INNER_Z + 2 * WALL));
 echo(str("Control board ", CTL_W, " x ", CTL_H, ": ", CTL_X, " mm to side walls, ",
          CTL_Y, " mm to bottom wall and to screen PCB"));
-for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at x = ", CTL_X + CTL_W / 2 + p[1]));
+for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at hole ", p[1], ", x = ", CTL_X + ctl_x(p[1])));
+echo(str("Control board with slide switch overhang: ", ctl_x(CTL_COLS) - ctl_x(1) + SW_BODY_W,
+         " mm, clearance to side walls ", CTL_X + ctl_x(1) - SW_BODY_W / 2, " mm, side wall pocket ",
+         SW_CLEARANCE - (CTL_X + ctl_x(1) - SW_BODY_W / 2), " mm deep"));
 echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",
          TFT_X - LED_LEFT_X - LED_PCB_W, " mm to screen"));
 

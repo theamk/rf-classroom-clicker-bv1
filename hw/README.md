@@ -38,7 +38,7 @@ Front view, inner dimensions 70.5 x 90.5 mm:
 |  +-+  |               |  +-+  |
 |       +---------------+       |
 | +---------------------------+ |
-| | PWR set CLR CLR test MASK | |  control board (perfboard strip)
+| | PWR test set CLR CLR MASK | |  control board (perfboard strip)
 | +---------------------------+ |
 +-------------------------------+
 ```
@@ -74,32 +74,39 @@ between LEDs 2-3 and 6-7. See `img/ws2812-8.png`.
   to bottom (users 9-16). This matches the two columns on the screen. Check which end of each bar
   is DIN; if a bar runs the other way, the firmware can reverse it (see Wiring below).
 
-**Control board**: a perfboard strip, 27 x 7 holes (68.6 x 17.8 mm), carrying all controls as a
-single assembly. Left to right as seen from the front:
+**Control board**: a perfboard strip, 26 x 6 holes (66.0 x 15.2 mm), carrying all controls as a
+single assembly. Positions are hole numbers along the strip, 1-26 left to right as seen from the
+front (`CTL_PARTS`):
 
-| Control     | Part                    | Wiring             |
-|-------------|-------------------------|--------------------|
-| POWER       | SS12D10 slide switch    | GP7 to GND (on = OFF) |
-| SETUP       | 6x6 mm tactile button   | GP5 to GND         |
-| CLEAR ALL   | 12x12 mm tactile button | GP3 to GND         |
-| CLEAR FIRST | 12x12 mm tactile button | GP4 to GND         |
-| LED TEST    | 6x6 mm tactile button   | GP6 to GND         |
-| MASK        | SS12D10 slide switch    | GP2 to GND (on = MASK) |
+| Holes | Control     | Part                                       | Wiring                 |
+|-------|-------------|--------------------------------------------|------------------------|
+| 1     | POWER       | SS12D10 slide switch                       | GP7 to GND (on = OFF)  |
+| 4-6   | LED TEST    | 12x12 mm tactile button with cap           | GP6 to GND             |
+| 8     | (mounting)  |                                            |                        |
+| 10-12 | SETUP       | 12x12 mm tactile button, 6.5 mm plunger, no cap | GP5 to GND        |
+| 15-17 | CLEAR FIRST | 12x12 mm tactile button with cap           | GP4 to GND             |
+| 19    | (mounting)  |                                            |                        |
+| 21-23 | CLEAR ALL   | 12x12 mm tactile button with cap           | GP3 to GND             |
+| 26    | MASK        | SS12D10 slide switch                       | GP2 to GND (on = MASK) |
 
-- The parts are laid out symmetrically on the 2.54 mm grid: big buttons at +-3 holes from the
-  center, small buttons at +-7.5, switches at +-10.5 (`CTL_PARTS`). The slide switches are mounted
-  vertically, so they slide up/down.
+- The 12x12 buttons span three holes along the strip, with their pins in holes 1 and 6 across
+  it (12.7 mm apart, for the buttons' 12.5 mm pin spacing). All controls are centered across
+  the strip.
+- The slide switches are mounted vertically, so they slide up/down. They sit on the first and
+  last hole, so their bodies overhang the board ends by about 2 mm. That makes the assembly
+  70.2 mm wide in the 70.5 mm inner space; the side walls have 0.35 mm deep pockets behind
+  the switches for clearance (`SW_CLEARANCE`).
 - The board hangs `CTL_STANDOFF` (= switch body height) behind the front wall, so the slide
   switch bodies rest against the wall when the levers are pushed.
-- Mounting: six perfboard holes drilled out to 2.2 mm, at the four corners and above/below the
-  center between the big buttons (`CTL_HOLES`). The center screws keep the board from flexing when
-  the big buttons are pressed. Screws: M2 x 8 mm.
+- Mounting: holes 8 and 19, at both edges of the strip, are drilled out to 2.2 mm (4 screws).
+  There is only about 3.3 mm between button bodies there, so instead of round bosses the front
+  wall has a 2.6 mm wide rib along each of these columns, across the whole strip. The ribs also
+  support the board where the buttons are pressed. The pilot holes are 1.6 mm, tight for M2,
+  because the ribs are narrow. Screws: M2 x 8 mm.
 - Front wall openings:
   - 7.5 x 4 mm slots for the slide switch levers
-  - 12.2 mm round holes for the 12x12 buttons, which need round caps (about 11.5 mm)
-  - 4.2 mm holes for the 6x6 plungers
-- Button height: with the default standoff, 9.5 mm tall 6x6 buttons stick out 1 mm. 8 mm ones
-  are recessed 0.5 mm, which helps avoid pressing Setup or LED Test by accident.
+  - 12.2 mm round holes for the 12x12 buttons with caps (about 11.5 mm)
+  - a 7 mm round hole for the SETUP button's plunger
 - POWER: for now the station runs from the Pico's USB port, and POWER is an ordinary input:
   when it connects GP7 to GND, the firmware turns off the screen and all LEDs, so the station
   appears off. Use the common pin and one outer pin; the slider position that closes them is
@@ -187,16 +194,17 @@ calipers:
   (`LED_HOLE_X`, `LED_HOLE_D`). With the estimates, the LED bosses clear the neighbouring LEDs by
   only about 0.1 mm.
 - Control board: SS12D10 body height and lever size/travel (`SW_*`; the body height sets the
-  board depth), 12x12 button body height, cap diameter and cap height (`BTN12_*`). Also check
-  the SS12D10 pin pitch against the 2.54 mm grid; if it doesn't match, bend the pins or drill
-  the holes.
+  board depth), 12x12 button body height, cap diameter and cap height (`BTN12_*`), and the
+  height of the SETUP button's plunger (`BTN12P_H`, assumed 10 mm above the board, which sticks
+  out 1.5 mm). Also check the SS12D10 pin pitch against the 2.54 mm grid; if it doesn't match,
+  bend the pins or drill the holes.
 
 ### Space budget
 
 - Width: the screen plus both LED bars take 67.1 mm of the 70.5 mm inner width, leaving 2.35 mm
   between each bar and the wall, and between each bar and the screen.
 - Height: the screen takes the top 70 mm, and the control board fits in the remaining 20.3 mm,
-  with 1.26 mm to spare above and below.
+  with 2.5 mm to spare above and below.
 - Depth (`INNER_Z` = 25 mm), from the front: the screen stack takes about 7 mm (glass 2.4 + PCB 1.6
   + SD slot on the back). Wires from its rear header add more. A Pico on headers on the lid takes
   about 12 mm. This fits if the screen wires are soldered directly or use a right-angle header,
