@@ -29,8 +29,8 @@ INNER_X = LID_PCB_X + 0.5;
 INNER_Y = LID_PCB_Y + 0.5;
 
 // lid PCB mounting holes, offsets from PCB edges (from example-box-7x9-18650)
-MNT_OFFS_X = 2.5;
-MNT_OFFS_Y = 3.5;
+MNT_OFFS_X = 3.0;
+MNT_OFFS_Y = 4.0;
 MNT_HEIGHT = 5;
 MNT_HOLE_D = 2;
 
@@ -92,8 +92,8 @@ LED_Y = TFT_Y + TFT_PCB_H / 2 - LED_PCB_H / 2;
 
 /* [Control board: perfboard strip below the screen] */
 // Board coordinates: origin at the board's bottom-left corner. Positions are
-// given as perfboard hole numbers along the strip, 1-26 left to right as
-// seen from the front; all controls are centered across the strip.
+// given as perfboard hole numbers: along the strip 1-26, left to right as
+// seen from the front, and across it rows 1-6, bottom to top.
 PITCH = 2.54;
 CTL_COLS = 26;
 CTL_ROWS = 6;
@@ -102,15 +102,17 @@ CTL_H = CTL_ROWS * PITCH;
 CTL_T = 1.6;
 CTL_X = (INNER_X - CTL_W) / 2;
 CTL_Y = (TFT_Y - CTL_H) / 2;  // centered in the space below the screen
-// [type, center hole, label]. 12 mm buttons span three holes (e.g. 4-6)
-// with their pins 12.7 mm apart across the strip (holes 1 and 6).
+// [type, center hole, label, center row]. 12 mm buttons span three holes
+// along the strip (e.g. 4-6), with pins in rows 1 and 6 (12.7 mm apart), so
+// they are centered on row 3.5. Slide switches have their pins in rows 2, 4
+// and 6, so they are centered on row 4, half a hole higher.
 CTL_PARTS = [
-    ["slide", 1, "POWER"],
-    ["btn12", 5, "LED TEST"],
-    ["btn12p", 11, "SETUP"],
-    ["btn12", 16, "CLEAR FIRST"],
-    ["btn12", 22, "CLEAR ALL"],
-    ["slide", 26, "MASK"],
+    ["slide", 1, "POWER", 4],
+    ["btn12", 5, "LED TEST", 3.5],
+    ["btn12p", 11, "SETUP", 3.5],
+    ["btn12", 16, "CLEAR FIRST", 3.5],
+    ["btn12", 22, "CLEAR ALL", 3.5],
+    ["slide", 26, "MASK", 4],
 ];
 // Mounting: holes along these columns are drilled out for M2 screws, at
 // both edges of the strip. The gap between button bodies there is only
@@ -123,6 +125,7 @@ CTL_RIB_W = 2.6;        // clears the 12 mm button bodies by ~0.3 mm
 CTL_PILOT_D = 1.6;      // tight pilot for M2, as the rib is narrow
 
 function ctl_x(hole) = (hole - 0.5) * PITCH;
+function ctl_y(row) = (row - 0.5) * PITCH;
 
 // SS12D10 slide switch, mounted to slide up/down. Centered on the first and
 // last hole, so its body overhangs the board ends by ~2 mm.
@@ -133,6 +136,7 @@ SW_LEVER_W = 4;    // measured 3.9
 SW_LEVER_L = 4;    // along travel, measured 3.9
 SW_LEVER_H = 4.8;  // above body
 SW_TRAVEL = 2.5;
+SW_RAISE = 0;      // if the switches are raised above the board on a spacer
 SW_SLOT_CLEARANCE = 0.3;  // per side, around the lever
 SW_SLOT_W = SW_LEVER_W + 2 * SW_SLOT_CLEARANCE;              // across travel
 SW_SLOT_L = SW_LEVER_L + SW_TRAVEL + 2 * SW_SLOT_CLEARANCE;  // along travel
@@ -150,8 +154,9 @@ BTN12_CAP_D = 11.5;
 BTN12_CAP_H = 5.7;
 BTN12_FLANGE_D = 12.7;
 BTN12_FLANGE_H = 1.1;
-BTN12_CAP_TOP = 11.5; // cap top above board
-BTN12_CAP_BOTTOM = BTN12_CAP_TOP - BTN12_CAP_H;  // above board
+BTN12_FLANGE_TOP = 8.7;  // measured: board to top of flange, cap installed
+BTN12_CAP_BOTTOM = BTN12_FLANGE_TOP - BTN12_FLANGE_H;  // above board
+BTN12_CAP_TOP = BTN12_CAP_BOTTOM + BTN12_CAP_H;
 BTN12_HOLE_D = BTN12_CAP_D + 0.7;
 // Clearance around the flange: relief cut into the mounting ribs, and a
 // shallow ring recess in the front wall's inner face if the flange reaches it.
@@ -162,8 +167,12 @@ BTN12P_PLUNGER_D = 6.5;
 BTN12P_H = 9;
 BTN12P_HOLE_D = BTN12P_PLUNGER_D + 0.5;
 
-// The board sits so the slide switch bodies rest against the front wall.
-CTL_STANDOFF = SW_BODY_H;
+// The board sits deep enough that the cap flanges clear the front wall, and
+// at least deep enough for the slide switch bodies. If the switch bodies
+// don't reach the wall, the wall gets pads for them to rest against, so they
+// are supported when the levers are pushed.
+CTL_STANDOFF = max(SW_BODY_H + SW_RAISE, BTN12_FLANGE_TOP + BTN12_FLANGE_CLEARANCE);
+SW_PAD_H = CTL_STANDOFF - SW_BODY_H - SW_RAISE;
 
 /* [Left side wall cutouts] */
 // Positions are measured on the lid PCB: from its top edge, and above its
@@ -178,13 +187,19 @@ CABLE_FROM_TOP = 12;
 CABLE_Z = CABLE_D / 2;
 CABLE_SLOT_W = CABLE_D + 0.5;
 
+// Radio antenna, a 1 mm wire from the lid PCB; also a U-notch.
+ANT_D = 1;
+ANT_FROM_TOP = 22;
+ANT_Z = ANT_D / 2;
+ANT_SLOT_W = ANT_D + 0.6;
+
 // Pico's micro USB port (Pico soldered flat on the lid PCB).
 USB_FROM_TOP = 63;
-USB_Z = 2.2;         // connector center above the PCB face
+USB_Z = 2.7;         // connector center above the PCB face
 USB_HOLE_W = 12;     // along the wall
 USB_HOLE_H = 7;
-// The hole's bottom is 1.3 mm below the PCB face, leaving only a thin strip
-// of wall above the back rim; set to true to open the hole to the rim.
+// The hole's bottom is 0.8 mm below the PCB face, leaving a thin strip of
+// wall above the back rim; set to true to open the hole to the rim.
 USB_OPEN_TO_RIM = false;
 
 $fn = 32;
@@ -274,7 +289,7 @@ module control_board() {
 }
 
 module control_part(type) {
-    if (type == "slide") {
+    if (type == "slide") translate([0, 0, SW_RAISE]) {
         color("dimgray") translate([-SW_BODY_W / 2, -SW_BODY_L / 2, 0]) cube([SW_BODY_W, SW_BODY_L, SW_BODY_H]);
         // lever shown in the "up" position
         color("black") translate([-SW_LEVER_W / 2, SW_TRAVEL / 2 - SW_LEVER_L / 2, SW_BODY_H])
@@ -296,27 +311,31 @@ module control_part(type) {
 module control_board_parts() {
     for (p = CTL_PARTS) {
         $ctl_type = p[0];
-        translate([ctl_x(p[1]), CTL_H / 2, 0]) children();
+        translate([ctl_x(p[1]), ctl_y(p[3]), 0]) children();
     }
 }
 
 module control_board_holes() {
     for (c = CTL_MOUNT_COLS) for (r = CTL_MOUNT_ROWS)
-        translate([ctl_x(c), (r - 0.5) * PITCH, 0]) children();
+        translate([ctl_x(c), ctl_y(r), 0]) children();
 }
 
 module control_board_mounts() {
     for (c = CTL_MOUNT_COLS)
         translate([ctl_x(c) - CTL_RIB_W / 2, 0, -CTL_STANDOFF]) cube([CTL_RIB_W, CTL_H, CTL_STANDOFF + E]);
+    // pads the slide switch bodies rest against
+    if (SW_PAD_H > 0) control_board_parts() if ($ctl_type == "slide")
+        translate([-SW_BODY_W / 2, -SW_BODY_L / 2, -SW_PAD_H]) cube([SW_BODY_W, SW_BODY_L, SW_PAD_H + E]);
 }
 
 module control_board_cutouts() {
     control_board_parts() translate([0, 0, -E]) {
         if ($ctl_type == "slide") {
-            translate([-SW_SLOT_W / 2, -SW_SLOT_L / 2, 0]) cube([SW_SLOT_W, SW_SLOT_L, WALL + 2 * E]);
+            translate([-SW_SLOT_W / 2, -SW_SLOT_L / 2, -SW_PAD_H - E])
+                cube([SW_SLOT_W, SW_SLOT_L, SW_PAD_H + WALL + 3 * E]);
             c = SW_CLEARANCE;
-            translate([-SW_BODY_W / 2 - c, -SW_BODY_L / 2 - c, -CTL_STANDOFF])
-                cube([SW_BODY_W + 2 * c, SW_BODY_L + 2 * c, CTL_STANDOFF + E]);
+            translate([-SW_BODY_W / 2 - c, -SW_BODY_L / 2 - c, -CTL_STANDOFF + SW_RAISE])
+                cube([SW_BODY_W + 2 * c, SW_BODY_L + 2 * c, SW_BODY_H]);
         } else if ($ctl_type == "btn12") {
             cylinder(d = BTN12_HOLE_D, h = WALL + 2 * E);
             // room for the cap flange: in the mounting ribs, and in the wall
@@ -369,13 +388,17 @@ module lid_pcb() {
     }
 }
 
-module left_wall_cutouts() {
-    // cable U-notch
-    y = LID_PCB_TOP_Y - CABLE_FROM_TOP;
+// Slot through the left wall, open to the back rim, with a round top at z.
+module left_wall_u_notch(y, z, w) {
     hull() {
-        translate([-WALL - 1, y, CABLE_Z]) rotate([0, 90, 0]) cylinder(d = CABLE_SLOT_W, h = WALL + 2);
-        translate([-WALL - 1, y - CABLE_SLOT_W / 2, -WALL - 1]) cube([WALL + 2, CABLE_SLOT_W, E]);
+        translate([-WALL - 1, y, z]) rotate([0, 90, 0]) cylinder(d = w, h = WALL + 2);
+        translate([-WALL - 1, y - w / 2, -WALL - 1]) cube([WALL + 2, w, E]);
     }
+}
+
+module left_wall_cutouts() {
+    left_wall_u_notch(LID_PCB_TOP_Y - CABLE_FROM_TOP, CABLE_Z, CABLE_SLOT_W);
+    left_wall_u_notch(LID_PCB_TOP_Y - ANT_FROM_TOP, ANT_Z, ANT_SLOT_W);
     // USB opening
     usb_y = LID_PCB_TOP_Y - USB_FROM_TOP;
     bottom = USB_OPEN_TO_RIM ? -WALL - 1 : USB_Z - USB_HOLE_H / 2;
@@ -415,17 +438,20 @@ echo(str("Inner size ", INNER_X, " x ", INNER_Y, " x ", INNER_Z,
          ", outer ", INNER_X + 2 * WALL, " x ", INNER_Y + 2 * WALL, " x ", INNER_Z + 2 * WALL));
 echo(str("Control board ", CTL_W, " x ", CTL_H, ": ", CTL_X, " mm to side walls, ",
          CTL_Y, " mm to bottom wall and to screen PCB"));
-for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at hole ", p[1], ", x = ", CTL_X + ctl_x(p[1])));
+for (p = CTL_PARTS) echo(str("  ", p[2], " (", p[0], ") at hole ", p[1], ", row ", p[3],
+                             ": x = ", CTL_X + ctl_x(p[1]), ", y = ", CTL_Y + ctl_y(p[3])));
 echo(str("Control board with slide switch overhang: ", ctl_x(CTL_COLS) - ctl_x(1) + SW_BODY_W,
          " mm, clearance to side walls ", CTL_X + ctl_x(1) - SW_BODY_W / 2, " mm, side wall pocket ",
          max(0, SW_CLEARANCE - (CTL_X + ctl_x(1) - SW_BODY_W / 2)), " mm deep"));
 echo(str("Protrusion through the front: caps ", BTN12_CAP_TOP - CTL_STANDOFF - WALL, " mm, SETUP plunger ",
-         BTN12P_H - CTL_STANDOFF - WALL, " mm, slide levers ", SW_LEVER_H - WALL, " mm"));
+         BTN12P_H - CTL_STANDOFF - WALL, " mm, slide levers ", SW_LEVER_H - SW_PAD_H - WALL, " mm"));
 echo(str("Slide lever slot ", SW_SLOT_W, " x ", SW_SLOT_L, " mm"));
 echo(str("Cap flange: ", BTN12_CAP_BOTTOM - BTN12_BODY_H, " mm above button body, its top ",
          BTN12_CAP_BOTTOM + BTN12_FLANGE_H - CTL_STANDOFF, " mm past the wall's inner face; wall recess ",
          max(0, BTN12_CAP_BOTTOM + BTN12_FLANGE_H + BTN12_FLANGE_CLEARANCE - CTL_STANDOFF), " mm deep"));
-echo(str("Left wall: cable notch at y = ", LID_PCB_TOP_Y - CABLE_FROM_TOP, ", USB hole at y = ",
+echo(str("Control board standoff ", CTL_STANDOFF, " mm, slide switch pads ", SW_PAD_H, " mm"));
+echo(str("Left wall: cable notch at y = ", LID_PCB_TOP_Y - CABLE_FROM_TOP, ", antenna notch at y = ",
+         LID_PCB_TOP_Y - ANT_FROM_TOP, ", USB hole at y = ",
          LID_PCB_TOP_Y - USB_FROM_TOP, ", z ", USB_Z - USB_HOLE_H / 2, "..", USB_Z + USB_HOLE_H / 2,
          " (rim at z = ", -WALL, ")"));
 echo(str("LED bar side clearance: ", LED_LEFT_X, " mm to wall, ",

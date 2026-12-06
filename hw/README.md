@@ -47,6 +47,8 @@ Front view, inner dimensions 71.5 x 91.5 mm:
   lid. Print it front face down.
 - The back is closed by a 7x9 cm perfboard, which carries the Pico and other electronics. It sits
   on the mounting blocks, recessed inside the walls, and is held by 4 screws into the blocks.
+  The screw holes are 3 mm from the PCB's long edges and 4 mm from its short edges
+  (`MNT_OFFS_X`, `MNT_OFFS_Y`).
 - Parameters: `WALL` (2 mm) is the thickness of all walls, and `INNER_Z` (35 mm) is the internal
   height from the front wall to the lid PCB. Outer size with defaults is 75.5 x 95.5 x 39 mm.
 
@@ -89,29 +91,34 @@ front (`CTL_PARTS`):
 | 21-23 | CLEAR ALL   | 12x12 mm tactile button with cap           | GP3 to GND             |
 | 26    | MASK        | SS12D10 slide switch                       | GP2 to GND (on = MASK) |
 
-- The 12x12 buttons span three holes along the strip, with their pins in holes 1 and 6 across
-  it (12.7 mm apart, for the buttons' 12.5 mm pin spacing). All controls are centered across
-  the strip.
+- Across the strip, rows are numbered 1-6 from the bottom. The 12x12 buttons span three holes
+  along the strip, with their pins in rows 1 and 6 (12.7 mm apart, for the buttons' 12.5 mm pin
+  spacing), so they are centered on row 3.5. The slide switches have their pins in rows 2, 4
+  and 6, so they are centered on row 4, 1.27 mm higher. Each control's row is in `CTL_PARTS`.
 - The slide switches are mounted vertically, so they slide up/down. They sit on the first and
   last hole, so their bodies overhang the board ends by about 2 mm. That makes the assembly
   70.2 mm wide, leaving 0.65 mm to each side wall. (If the box gets narrower, the side walls
   automatically get shallow pockets behind the switches to keep `SW_CLEARANCE` = 0.5 mm.)
-- The board hangs `CTL_STANDOFF` (= switch body height) behind the front wall, so the slide
-  switch bodies rest against the wall when the levers are pushed.
+- The board hangs `CTL_STANDOFF` (9 mm) behind the front wall: deep enough that the button cap
+  flanges (measured 8.7 mm above the board) clear the wall by 0.3 mm. The slide switch bodies
+  are only 6.8 mm tall, so the wall has 2.2 mm pads behind them (with the lever slot through
+  them), which they rest against when the levers are pushed. If the switches are mounted on a
+  spacer instead, set `SW_RAISE` to its height and the pads shrink accordingly.
 - Mounting: holes 8 and 19, at both edges of the strip, are drilled out to 2.2 mm (4 screws).
   There is only about 3.3 mm between button bodies there, so instead of round bosses the front
   wall has a 2.6 mm wide rib along each of these columns, across the whole strip. The ribs also
   support the board where the buttons are pressed. The pilot holes are 1.6 mm, tight for M2,
-  because the ribs are narrow. Screws: M2 x 8 mm.
+  because the ribs are narrow. Screws: M2 x 8 mm (up to 12 mm fits).
 - Button caps are mushroom-shaped: 11.5 mm diameter, 5.7 mm tall including a 12.7 mm x 1.1 mm
-  flange at the bottom, sitting 2.2 mm above the button body. The cap goes through the front
-  wall and sticks out 2.7 mm; the flange stays behind the wall and keeps the cap from being
-  pulled off. The flange would reach 0.1 mm past the wall's inner face, so the wall has a
-  0.4 mm deep ring recess around each cap hole, and the mounting ribs have a small relief where
-  a flange passes next to them (0.3 mm clearance in both).
-- The SETUP button's plunger (9 mm above the board) is almost flush with the front face
-  (0.2 mm proud), which helps avoid pressing it by accident.
-- Slide levers (3.9 x 3.9 mm, 2.5 mm travel) stick out 2.8 mm.
+  flange at the bottom; installed, the flange top is 8.7 mm above the board. The cap goes
+  through the front wall and sticks out 2.3 mm; the flange stays behind the wall and keeps the
+  cap from being pulled off. The mounting ribs have a small relief where a flange passes next
+  to them (0.3 mm clearance).
+- The SETUP button's plunger (9 mm above the board) is 2 mm below the front face, so it needs
+  a fingertip pushed into its 7 mm hole, or a pen. That protects it from accidental presses.
+- Slide levers (3.9 x 3.9 mm, 2.5 mm travel) stick out only 0.6 mm through the pads and wall.
+  To make them easier to move, mount the switches on a spacer and set `SW_RAISE`; each 1 mm
+  of raise adds 1 mm of lever.
 - Front wall openings:
   - 4.6 x 7.1 mm slots for the slide switch levers (lever plus travel, 0.3 mm clearance)
   - 12.2 mm round holes for the 11.5 mm button caps
@@ -126,9 +133,10 @@ component face):
 - Student-facing LED cable (4 mm), 12 mm from the top, lying on the PCB: a 4.5 mm wide U-notch
   open to the back rim, so the cable, already attached to the PCB, drops in when the lid goes
   on.
-- Pico micro USB port, 63 mm from the top, connector center 2.2 mm above the PCB (Pico
-  soldered flat): a 12 x 7 mm hole centered on it. Its bottom edge is 1.3 mm below the PCB
-  face, leaving only a 0.7 mm strip of wall above the back rim. If that breaks, or a cable
+- Radio antenna (1 mm wire), 22 mm from the top: a 1.6 mm wide U-notch, also open to the rim.
+- Pico micro USB port, 63 mm from the top, connector center 2.7 mm above the PCB (Pico
+  soldered flat): a 12 x 7 mm hole centered on it. Its bottom edge is 0.8 mm below the PCB
+  face, leaving a 1.2 mm strip of wall above the back rim. If that breaks, or a cable
   doesn't fit, set `USB_OPEN_TO_RIM = true` to make it a notch instead.
 
 ### Wiring
@@ -210,7 +218,7 @@ Details:
   with 3 mm to spare above and below.
 - Depth (`INNER_Z` = 35 mm), from the front: the screen stack takes about 7 mm (glass 2.4 + PCB 1.6
   + SD slot on the back), plus its rear header and wires. The control board's back side,
-  including solder joints, is about 10.5 mm behind the front wall. That leaves about 24 mm above
+  including solder joints, is about 12.6 mm behind the front wall. That leaves about 22 mm above
   the lid PCB for the Pico on headers (about 12 mm) and the wiring. The lid mounting blocks are
   5 mm tall (`MNT_HEIGHT`).
 
