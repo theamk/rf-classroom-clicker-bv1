@@ -72,8 +72,7 @@ between LEDs 2-3 and 6-7. See `img/ws2812-8.png`.
 - Bosses as tall as the LEDs (1.6 mm), so the LEDs rest against the wall. Screws: M2 x 4 mm.
 - Wiring: chain the bars so the left bar runs top to bottom (users 1-8), then the right bar top
   to bottom (users 9-16). This matches the two columns on the screen. Check which end of each bar
-  is DIN; if a bar runs the other way, the firmware can reverse it (see the wiring section in
-  the top-level README.md).
+  is DIN; if a bar runs the other way, the firmware can reverse it (see Wiring below).
 
 **Control board**: a perfboard strip, 27 x 7 holes (68.6 x 17.8 mm), carrying all controls as a
 single assembly. Left to right as seen from the front:
@@ -105,6 +104,76 @@ single assembly. Left to right as seen from the front:
   when it connects GP7 to GND, the firmware turns off the screen and all LEDs, so the station
   appears off. Use the common pin and one outer pin; the slider position that closes them is
   OFF. Once the station runs from a battery, the switch will disconnect the battery instead.
+
+### Wiring
+
+| Pico pin | Connects to |
+|----------|-------------|
+| GP1  | SYN480R radio receiver DAT |
+| GP2  | MASK switch (to GND) |
+| GP3  | CLEAR ALL button (to GND) |
+| GP4  | CLEAR FIRST button (to GND) |
+| GP5  | SETUP button (to GND) |
+| GP6  | LED TEST button (to GND) |
+| GP7  | POWER switch (to GND = off) |
+| GP14 | student-facing WS2812 strip DIN, via 74AHCT125 |
+| GP15 | teacher-facing WS2812 bars DIN, via 74AHCT125 |
+| GP17 | TFT CS |
+| GP18 | TFT SCK |
+| GP19 | TFT SDI/MOSI |
+| GP20 | TFT DC/RS |
+| GP21 | TFT RESET |
+| GP22 | TFT LED (backlight) |
+| 3V3 (pin 36) | TFT VCC, SYN480R VCC |
+| VBUS (pin 40) | WS2812 strips and 74AHCT125 VCC |
+
+The firmware's pin definitions are in `src/pins.h`.
+
+Details:
+
+- Raspberry Pi Pico as main brain.
+- Radio: SYN480R 433MHz receiver
+   - DAT -> GP1
+- 2.2 TFT SPI 240x320 IL9341 driver non-touch
+   - VCC  -> 3V3 (Pico pin 36).
+     The module's on-board regulator then drops ~0.2V; if the board has jumper J1
+     (bypasses the regulator), close it.
+   - CS - -> GP17
+   - RESET -> GP21
+   - DC/RS -> GP20
+   - SDI/MOSI -> GP19
+   - SCK -> GP18
+   - LED -> GP22 (make sure board has transistor)
+   - SDO/MISO -> no connect
+- WS2812 LED strip: two separate ones, buffered with 74AHCT125
+  - LEDs and 74AHCT125 are powered from VBUS (see power stage)
+  - Student-facing LED strip: at GP14, 16 LEDs, LED 1 = user 1
+  - Teacher-facing LED strip: at GP15, two 8-LED bars chained: left bar (users 1-8), then
+    right bar (users 9-16), each top to bottom
+  - If a strip or bar is wired in the opposite direction, add -D LEDS_STUDENT_REVERSED=1,
+    -D LEDS_TEACHER_LEFT_REVERSED=1 or -D LEDS_TEACHER_RIGHT_REVERSED=1 to build_flags
+    in platformio.ini. "Test LEDs" lights users 1-16 in order, which shows the wiring.
+  - Brightness: student LEDs at 160/255, teacher at half that. If a frame's estimated
+    current exceeds 300mA (assuming 20mA per color channel at full), all LEDs are dimmed
+    evenly to fit, e.g. for all-white during MASK or LED test. See src/led_frame.h.
+- UX inputs, all short to ground:
+   - "Mask" -> GP2. Closed (to GND) = MASK: student LEDs show white instead of answer colors.
+   - "Clear all" -> GP3
+   - "Clear first" -> GP4
+   - "Setup" -> GP5
+   - "Test LEDs" -> GP6
+   - "Power" -> GP7. Closed (to GND) = OFF: the firmware turns off the screen and all LEDs
+     and ignores inputs, so the station appears off. The Pico keeps running.
+- Power stage:
+   - Initial version is via USB port on Pi Pico
+     - In this mode, firmware limits max brightness to limit max current.
+     - LEDs and 74AHCT125 are powered from VBUS (USB 5V, Pico pin 40), the TFT from 3V3.
+       The Pico, screen and LEDs are always powered while USB is connected.
+     - Total LED current must stay within what the USB port provides (~0.5A); the firmware
+       brightness cap takes care of this. Each WS2812 draws ~1mA even when dark.
+     - LED bulk capacitor: 220-470uF across the LED supply, close to the strips.
+   - Later, we may switch to rechargeable Li-Ion battery.
+     - Then we'll need a switch and DC/DC boost for LEDs.
 
 ### Measure before printing
 

@@ -1,4 +1,4 @@
-// Teacher station pin assignment; keep in sync with README.md.
+// Teacher station pin assignment; keep in sync with hw/README.md.
 
 #ifndef PINS_H
 #define PINS_H

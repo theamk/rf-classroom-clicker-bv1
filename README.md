@@ -78,48 +78,7 @@ Edge cases:
 - For testing without buttons, USB serial keys simulate them: c=Clear all, f=Clear first,
   s=Setup short press, l=Setup long press.
 
-Teacher Station Wiring
-----------------------
-- Raspberry Pi Pico as main brain.
-- Radio: SYN480R 433MHz receiver
-   - DAT -> GP1
-- 2.2 TFT SPI 240x320 IL9341 driver non-touch
-   - VCC  -> 3V3 (Pico pin 36).
-     The module's on-board regulator then drops ~0.2V; if the board has jumper J1
-     (bypasses the regulator), close it.
-   - CS - -> GP17
-   - RESET -> GP21
-   - DC/RS -> GP20
-   - SDI/MOSI -> GP19
-   - SCK -> GP18
-   - LED -> GP22 (make sure board has transistor)
-   - SDO/MISO -> no connect
-- WS2812 LED strip: two separate ones, buffered with 74AHCT125
-  - LEDs and 74AHCT125 are powered from VBUS (see power stage)
-  - Student-facing LED strip: at GP14, 16 LEDs, LED 1 = user 1
-  - Teacher-facing LED strip: at GP15, two 8-LED bars chained: left bar (users 1-8), then
-    right bar (users 9-16), each top to bottom
-  - If a strip or bar is wired in the opposite direction, add -D LEDS_STUDENT_REVERSED=1,
-    -D LEDS_TEACHER_LEFT_REVERSED=1 or -D LEDS_TEACHER_RIGHT_REVERSED=1 to build_flags
-    in platformio.ini. "Test LEDs" lights users 1-16 in order, which shows the wiring.
-  - Brightness: student LEDs at 160/255, teacher at half that. If a frame's estimated
-    current exceeds 300mA (assuming 20mA per color channel at full), all LEDs are dimmed
-    evenly to fit, e.g. for all-white during MASK or LED test. See src/led_frame.h.
-- UX inputs, all short to ground:
-   - "Hide Answers" -> GP2
-   - "Clear all" -> GP3
-   - "Clear first" -> GP4
-   - "Setup" -> GP5
-   - "Test LEDs" -> GP6
-   - "Power" -> GP7. Closed (to GND) = OFF: the firmware turns off the screen and all LEDs
-     and ignores inputs, so the station appears off. The Pico keeps running.
-- Power stage:
-   - Initial version is via USB port on Pi Pico
-     - In this mode, firmware limits max brightness to limit max current.
-     - LEDs and 74AHCT125 are powered from VBUS (USB 5V, Pico pin 40), the TFT from 3V3.
-       The Pico, screen and LEDs are always powered while USB is connected.
-     - Total LED current must stay within what the USB port provides (~0.5A); the firmware
-       brightness cap takes care of this. Each WS2812 draws ~1mA even when dark.
-     - LED bulk capacitor: 220-470uF across the LED supply, close to the strips.
-   - Later, we may switch to rechargeable Li-Ion battery.
-     - Then we'll need a switch and DC/DC boost for LEDs.
+Teacher Station Hardware
+------------------------
+
+Enclosure, parts, wiring and pinout: see [hw/README.md](hw/README.md).
