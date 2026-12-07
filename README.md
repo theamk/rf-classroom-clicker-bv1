@@ -46,8 +46,12 @@ Teacher console Controls:
   - Clear all
   - Clear first (use to implement "press button if you want to ask a question" functionality)
   - Setup (used to enter setup mode)
-  - Test LEDs (runs animation on studend and teacher leds: users 1-16 lit in turn, then all
-    red, green, blue and white; about 3.6 seconds)
+  - Blink LEDs: when pressed, every student and teacher LED shows a random color.
+    - Short press: the colors stay while the button is held.
+    - Held for more than 1 second: the lights "run off": the two center lights turn off, then
+      the two next to them, and so on outwards (one pair every 150ms), until all are dark.
+      Once started, the run-off finishes even if the button is released.
+    - When the blink finishes (button released, or run-off done), it acts as "Clear all".
 - An small screen to show each response in order received, and time to respond.
 
 Setup mode:
@@ -56,8 +60,8 @@ Setup mode:
 - User ID corresponding to latest code is highlighted
 - Buttons are redefined:
   - "Clear all" and "Clear first" change selected user
-  - Long-press of "setup" writes last recevied code to the selected user id
-  - Short-press of "setup" exits setup mode. If any changes were made, they are recorded to flash
+  - "Blink LEDs" writes last recevied code to the selected user id
+  - "Setup" exits setup mode. If any changes were made, they are recorded to flash
 - Always teach remote using RED button
 - We store both ID and Button, because different remotes use different bit for same-labeled button.
 - LED lights work as usual during teaching process. Test the button mappings of
@@ -70,13 +74,15 @@ Edge cases:
 - Response time is measured from the last "Clear all" (or power-on).
 - "Clear first" removes the earliest entry; others move up. If that student presses again,
   they are added at the end.
-- Long-press is 1 second. In normal mode, either short or long press of "Setup" enters setup mode.
+- Long-press is 1 second. Either short or long press of "Setup" enters or exits setup mode.
 - Answers keep being recorded in setup mode (so LEDs can be used to test remotes); leaving setup
   mode clears all answers.
 - Presses from remotes not assigned to any user are ignored, and shown on the status line.
 - Settings are stored in the last 4KB sector of flash; uploading new firmware keeps them.
 - For testing without buttons, USB serial keys simulate them: c=Clear all, f=Clear first,
-  s=Setup short press, l=Setup long press.
+  s=Setup short press, l=Setup long press, b=Blink LEDs (press; again to release),
+  B=Blink LEDs held for 1 second. t runs an LED wiring test: users 1-16 lit in turn, then all
+  red, green, blue and white.
 
 Teacher Station Hardware
 ------------------------

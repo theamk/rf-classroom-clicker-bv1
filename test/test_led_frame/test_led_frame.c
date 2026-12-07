@@ -1,3 +1,4 @@
+#include <string.h>
 #include <unity.h>
 
 #include "led_frame.h"
@@ -121,6 +122,68 @@ static void test_all_answered_colors_fit_budget_almost(void) {
     TEST_ASSERT_TRUE(ma <= LED_CURRENT_BUDGET_MA + 5);
 }
 
+static bool is_dark(rgb_t c) {
+    return c.r == 0 && c.g == 0 && c.b == 0;
+}
+
+static void test_blink_random_colors(void) {
+    blink_t b = {0};
+    TEST_ASSERT_FALSE(blink_frame(&b, 0, student, teacher));
+    blink_start(&b, 1234);
+    TEST_ASSERT_TRUE(blink_frame(&b, 0, student, teacher));
+    int distinct = 0;
+    for (int i = 0; i < NUM_USERS; i++) {
+        TEST_ASSERT_FALSE(is_dark(student[i]));
+        TEST_ASSERT_FALSE(is_dark(teacher[i]));
+        uint8_t smax = student[i].r > student[i].g ? student[i].r : student[i].g;
+        smax = smax > student[i].b ? smax : student[i].b;
+        TEST_ASSERT_EQUAL_UINT8(LED_LEVEL_STUDENT, smax);  // fully bright
+        TEST_ASSERT_TRUE(teacher[i].r <= LED_LEVEL_TEACHER && teacher[i].g <= LED_LEVEL_TEACHER &&
+                         teacher[i].b <= LED_LEVEL_TEACHER);
+        if (i > 0 && memcmp(&student[i], &student[i - 1], sizeof(rgb_t)) != 0) {
+            distinct++;
+        }
+    }
+    TEST_ASSERT_TRUE(distinct > NUM_USERS / 2);
+    rgb_t first[NUM_USERS];
+    memcpy(first, student, sizeof first);
+    blink_start(&b, 99);
+    blink_frame(&b, 0, student, teacher);
+    TEST_ASSERT_TRUE(memcmp(first, student, sizeof first) != 0);  // new colors each press
+}
+
+static void test_blink_short_press(void) {
+    blink_t b = {0};
+    blink_start(&b, 1);
+    TEST_ASSERT_TRUE(blink_frame(&b, 500, student, teacher));
+    blink_release(&b);
+    TEST_ASSERT_FALSE(b.active);
+    TEST_ASSERT_FALSE(blink_frame(&b, 600, student, teacher));
+}
+
+static void test_blink_runoff(void) {
+    blink_t b = {0};
+    blink_start(&b, 1);
+    blink_long(&b, 1000);
+    blink_release(&b);  // run-off continues after release
+    TEST_ASSERT_TRUE(b.active);
+
+    TEST_ASSERT_TRUE(blink_frame(&b, 1000, student, teacher));  // center pair dark
+    for (int i = 0; i < NUM_USERS; i++) {
+        TEST_ASSERT_EQUAL(i == 7 || i == 8, is_dark(student[i]));
+        TEST_ASSERT_EQUAL(i == 7 || i == 8, is_dark(teacher[i]));
+    }
+    TEST_ASSERT_TRUE(blink_frame(&b, 1000 + 2 * BLINK_RUNOFF_STEP_MS, student, teacher));
+    for (int i = 0; i < NUM_USERS; i++) {
+        TEST_ASSERT_EQUAL(i >= 5 && i <= 10, is_dark(student[i]));
+    }
+    TEST_ASSERT_TRUE(blink_frame(&b, 1000 + 7 * BLINK_RUNOFF_STEP_MS, student, teacher));  // all dark
+    TEST_ASSERT_EQUAL_UINT32(0, led_current_ma(student, NUM_USERS) + led_current_ma(teacher, NUM_USERS));
+    TEST_ASSERT_TRUE(blink_frame(&b, 1000 + 8 * BLINK_RUNOFF_STEP_MS, student, teacher));  // hold dark
+    TEST_ASSERT_FALSE(blink_frame(&b, 1000 + 9 * BLINK_RUNOFF_STEP_MS, student, teacher));
+    TEST_ASSERT_FALSE(b.active);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_no_answers_all_dark);
@@ -131,5 +194,8 @@ int main(void) {
     RUN_TEST(test_current_limit);
     RUN_TEST(test_current_limit_leaves_small_frames);
     RUN_TEST(test_all_answered_colors_fit_budget_almost);
+    RUN_TEST(test_blink_random_colors);
+    RUN_TEST(test_blink_short_press);
+    RUN_TEST(test_blink_runoff);
     return UNITY_END();
 }

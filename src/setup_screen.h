@@ -5,7 +5,7 @@
 //                   the LED bars beside the screen:
 //                   "[01 716D6 T1]" selected user is in brackets; the user
 //                   owning the last received code is highlighted
-//   row 18          hint
+//   row 18          hint: which buttons assign and exit
 //   row 19          last received code
 
 #ifndef SETUP_SCREEN_H

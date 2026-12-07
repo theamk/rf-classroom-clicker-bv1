@@ -4,11 +4,13 @@
 //   normal  answers are listed on the TFT; "Clear all" restarts the question,
 //           "Clear first" removes the earliest answer, "Setup" enters setup
 //   setup   assign remotes to users: "Clear all"/"Clear first" select the
-//           previous/next user, long-press "Setup" assigns the last received
-//           code, short-press "Setup" saves (if changed) and exits
+//           previous/next user, "Blink LEDs" assigns the last received code
+//           to the selected user, "Setup" saves (if changed) and exits
 //
-// LEDs: one light per user on each strip (see led_frame.h). "LED test"
-// lights users 1-16 in turn, then all red, green, blue and white.
+// LEDs: one light per user on each strip (see led_frame.h). In normal mode,
+// "Blink LEDs" shows random colors while held; held for a second, the lights
+// run off from the center. When the blink finishes (button released, or
+// run-off done), it acts as "Clear all".
 //
 // POWER switch: when it connects GP7 to GND, the station appears off: the
 // TFT and its backlight are off, LEDs are dark, and buttons and remotes are
@@ -17,14 +19,17 @@
 //
 // Buttons can also be simulated over USB serial:
 //   c  Clear all     f  Clear first     s  Setup (short)     l  Setup (long)
-//   t  LED test      p  toggle power (until the POWER switch next changes)
+//   b  Blink LEDs: press, or release if pressed     B  Blink LEDs held 1 s, released
+//   t  LED wiring test: users 1-16 lit in turn, then all red, green, blue, white
+//   p  toggle power (until the POWER switch next changes)
 //
 // Besides radio logs (see radio.h), events are logged over USB serial:
 //   ANSWER user=05 answer=B t=12.3s
 //   IGNORED unknown remote id=0x716d6 / IGNORED user=05 btn=0x6
 //   CLEAR all / CLEAR first user=05
 //   MODE setup / MODE normal / MASK on / MASK off / POWER on / POWER off
-//   SETUP <result> / CONFIG <status> / LEDTEST start / LEDTEST done
+//   SETUP <result> / CONFIG <status> / BLINK start / BLINK runoff / BLINK done
+//   LEDTEST start / LEDTEST done
 
 #include <inttypes.h>
 #include <stdio.h>
@@ -50,7 +55,7 @@
 
 typedef enum { MODE_NORMAL, MODE_SETUP } app_mode_t;
 
-typedef enum { BTN_POWER, BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, BTN_TEST_LEDS, NUM_BUTTONS } button_id_t;
+typedef enum { BTN_POWER, BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, BTN_BLINK, NUM_BUTTONS } button_id_t;
 
 static const uint button_pins[NUM_BUTTONS] = {
     [BTN_POWER] = PIN_SW_POWER,
@@ -58,7 +63,7 @@ static const uint button_pins[NUM_BUTTONS] = {
     [BTN_CLEAR_ALL] = PIN_BTN_CLEAR_ALL,
     [BTN_CLEAR_FIRST] = PIN_BTN_CLEAR_FIRST,
     [BTN_SETUP] = PIN_BTN_SETUP,
-    [BTN_TEST_LEDS] = PIN_BTN_TEST_LEDS,
+    [BTN_BLINK] = PIN_BTN_BLINK_LEDS,
 };
 
 static app_mode_t mode = MODE_NORMAL;
@@ -68,6 +73,8 @@ static answers_t answers;
 static bool mask;
 static bool power_on = true;
 static bool led_test_active;
+static blink_t blink;
+static bool blink_key_held;  // serial simulation of holding "Blink LEDs"
 static uint64_t led_test_start_us;
 static button_t buttons[NUM_BUTTONS];
 
@@ -166,11 +173,30 @@ static void set_power(bool on) {
         screen_reset(ANSWERS_SCREEN_FONT);
     } else {
         led_test_active = false;
+        blink_cancel(&blink);
+        blink_key_held = false;
         leds_off();
         gpio_put(PICO_DEFAULT_LED_PIN, 0);
         ili9341_set_power(false);
     }
     printf("POWER %s\n", on ? "on" : "off");
+}
+
+static void clear_all(void) {
+    answers_clear_all(&answers, time_us_64());
+    answers_screen_status("", COLOR_GRAY);
+    printf("CLEAR all\n");
+}
+
+static uint32_t now_ms(void) {
+    return to_ms_since_boot(get_absolute_time());
+}
+
+static void blink_done(void) {
+    printf("BLINK done\n");
+    if (mode == MODE_NORMAL) {
+        clear_all();
+    }
 }
 
 static void start_led_test(void) {
@@ -182,6 +208,13 @@ static void start_led_test(void) {
 
 static void update_leds(uint64_t now) {
     rgb_t student[NUM_USERS], teacher[NUM_USERS];
+    if (blink.active) {
+        if (blink_frame(&blink, now_ms(), student, teacher)) {
+            leds_show(student, teacher);
+            return;
+        }
+        blink_done();  // run-off finished
+    }
     if (led_test_active && !led_frame_test((uint32_t)((now - led_test_start_us) / 1000), student, teacher)) {
         led_test_active = false;
         printf("LEDTEST done\n");
@@ -190,6 +223,29 @@ static void update_leds(uint64_t now) {
         led_frame_answers(&answers, mask, student, teacher);
     }
     leds_show(student, teacher);
+}
+
+static void handle_blink_button(unsigned events) {
+    // a release always ends a held blink, even if the mode changed meanwhile
+    if ((events & BUTTON_RELEASE) && blink.active && !blink.running_off) {
+        blink_release(&blink);
+        blink_done();
+    }
+    if (mode == MODE_SETUP) {
+        if (events & BUTTON_PRESS) {
+            teach();
+        }
+        return;
+    }
+    if (events & BUTTON_PRESS) {
+        led_test_active = false;
+        blink_start(&blink, time_us_32());
+        printf("BLINK start\n");
+    }
+    if ((events & BUTTON_LONG) && blink.active && !blink.running_off) {
+        blink_long(&blink, now_ms());
+        printf("BLINK runoff\n");
+    }
 }
 
 static void handle_button(button_id_t id, unsigned events) {
@@ -202,10 +258,8 @@ static void handle_button(button_id_t id, unsigned events) {
     if (!power_on) {
         return;
     }
-    if (id == BTN_TEST_LEDS) {
-        if (events & BUTTON_PRESS) {
-            start_led_test();
-        }
+    if (id == BTN_BLINK) {
+        handle_blink_button(events);
         return;
     }
     if (id == BTN_MASK) {
@@ -217,9 +271,7 @@ static void handle_button(button_id_t id, unsigned events) {
     }
     if (mode == MODE_NORMAL) {
         if (id == BTN_CLEAR_ALL && (events & BUTTON_PRESS)) {
-            answers_clear_all(&answers, time_us_64());
-            answers_screen_status("", COLOR_GRAY);
-            printf("CLEAR all\n");
+            clear_all();
         } else if (id == BTN_CLEAR_FIRST && (events & BUTTON_PRESS)) {
             int user = answers_clear_first(&answers);
             if (user >= 0) {
@@ -233,9 +285,7 @@ static void handle_button(button_id_t id, unsigned events) {
             setup_select_prev(&setup);
         } else if (id == BTN_CLEAR_FIRST && (events & BUTTON_PRESS)) {
             setup_select_next(&setup);
-        } else if (id == BTN_SETUP && (events & BUTTON_LONG)) {
-            teach();
-        } else if (id == BTN_SETUP && (events & BUTTON_SHORT)) {
+        } else if (id == BTN_SETUP && (events & (BUTTON_SHORT | BUTTON_LONG))) {
             exit_setup();
         }
     }
@@ -275,7 +325,24 @@ static void serial_poll(void) {
     case 'f': handle_button(BTN_CLEAR_FIRST, BUTTON_PRESS); break;
     case 's': handle_button(BTN_SETUP, BUTTON_SHORT); break;
     case 'l': handle_button(BTN_SETUP, BUTTON_LONG); break;
-    case 't': handle_button(BTN_TEST_LEDS, BUTTON_PRESS); break;
+    case 'b':
+        blink_key_held = !blink_key_held;
+        handle_button(BTN_BLINK, blink_key_held ? BUTTON_PRESS : BUTTON_RELEASE);
+        break;
+    case 'B':  // press, hold for a second, release (the run-off continues)
+        if (!blink_key_held) {
+            handle_button(BTN_BLINK, BUTTON_PRESS);
+        }
+        handle_button(BTN_BLINK, BUTTON_LONG);
+        handle_button(BTN_BLINK, BUTTON_RELEASE);
+        blink_key_held = false;
+        break;
+    case 't':
+        if (power_on) {
+            blink_cancel(&blink);
+            start_led_test();
+        }
+        break;
     case 'p': set_power(!power_on); break;
     default: break;
     }
@@ -311,7 +378,7 @@ int main(void) {
     while (true) {
         bool connected = stdio_usb_connected();
         if (connected && !was_connected) {
-            printf("READY clicker, %s mode, power %s, keys: c f s l t p\n", mode == MODE_SETUP ? "setup" : "normal",
+            printf("READY clicker, %s mode, power %s, keys: c f s l b B t p\n", mode == MODE_SETUP ? "setup" : "normal",
                    power_on ? "on" : "off");
             printf("CONFIG %s, %d remotes\n", loaded ? "loaded" : "empty", count_users());
         }

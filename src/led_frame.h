@@ -27,7 +27,32 @@ typedef struct {
 // for the Pico, the screen and the LEDs' own idle current.
 #define LED_CURRENT_BUDGET_MA 300
 
-// LED test: users 1-16 lit in turn, then all red, green, blue, white.
+// "Blink LEDs": while the button is held, every LED shows a random color.
+// Holding it for a second starts the run-off: the two center lights (users 8
+// and 9) go dark, then the next pair outward, and so on until all are dark;
+// once started, the run-off finishes even if the button is released.
+#define BLINK_RUNOFF_STEP_MS 150
+
+typedef struct {
+    bool active;
+    bool running_off;
+    uint32_t runoff_start_ms;
+    rgb_t student[NUM_USERS];
+    rgb_t teacher[NUM_USERS];
+} blink_t;
+
+// Button pressed: pick new random colors (seed: any changing value).
+void blink_start(blink_t *b, uint32_t seed);
+// Button held long enough: start the run-off.
+void blink_long(blink_t *b, uint32_t now_ms);
+// Button released: stop, unless the run-off is in progress.
+void blink_release(blink_t *b);
+void blink_cancel(blink_t *b);
+// Fills the blink frame; returns false (and deactivates) once it is over.
+bool blink_frame(blink_t *b, uint32_t now_ms, rgb_t student[NUM_USERS], rgb_t teacher[NUM_USERS]);
+
+// LED wiring test (serial key only): users 1-16 lit in turn, then all red,
+// green, blue, white.
 #define LED_TEST_STEP_MS 100
 #define LED_TEST_COLOR_MS 500
 #define LED_TEST_MS (NUM_USERS * LED_TEST_STEP_MS + 4 * LED_TEST_COLOR_MS)

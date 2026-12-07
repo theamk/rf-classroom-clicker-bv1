@@ -83,7 +83,7 @@ front (`CTL_PARTS`):
 | Holes | Control     | Part                                       | Wiring                 |
 |-------|-------------|--------------------------------------------|------------------------|
 | 1     | POWER       | SS12D10 slide switch                       | GP7 to GND (on = OFF)  |
-| 4-6   | LED TEST    | 12x12 mm tactile button with cap           | GP6 to GND             |
+| 4-6   | BLINK LEDS  | 12x12 mm tactile button with cap           | GP6 to GND             |
 | 8     | (mounting)  |                                            |                        |
 | 10-12 | SETUP       | 12x12 mm tactile button, 6.5 mm plunger, no cap | GP5 to GND        |
 | 15-17 | CLEAR FIRST | 12x12 mm tactile button with cap           | GP4 to GND             |
@@ -148,7 +148,7 @@ component face):
 | GP3  | CLEAR ALL button (to GND) |
 | GP4  | CLEAR FIRST button (to GND) |
 | GP5  | SETUP button (to GND) |
-| GP6  | LED TEST button (to GND) |
+| GP6  | BLINK LEDS button (to GND) |
 | GP7  | POWER switch (to GND = off) |
 | GP14 | student-facing WS2812 strip DIN, via 74AHCT125 |
 | GP15 | teacher-facing WS2812 bars DIN, via 74AHCT125 |
@@ -186,16 +186,17 @@ Details:
     right bar (users 9-16), each top to bottom
   - If a strip or bar is wired in the opposite direction, add -D LEDS_STUDENT_REVERSED=1,
     -D LEDS_TEACHER_LEFT_REVERSED=1 or -D LEDS_TEACHER_RIGHT_REVERSED=1 to build_flags
-    in platformio.ini. "Test LEDs" lights users 1-16 in order, which shows the wiring.
+    in platformio.ini. The LED wiring test (USB serial key `t`) lights users 1-16 in order,
+    which shows the wiring.
   - Brightness: student LEDs at 160/255, teacher at half that. If a frame's estimated
     current exceeds 300mA (assuming 20mA per color channel at full), all LEDs are dimmed
-    evenly to fit, e.g. for all-white during MASK or LED test. See src/led_frame.h.
+    evenly to fit, e.g. for all-white during MASK or the LED wiring test. See src/led_frame.h.
 - UX inputs, all short to ground:
    - "Mask" -> GP2. Closed (to GND) = MASK: student LEDs show white instead of answer colors.
    - "Clear all" -> GP3
    - "Clear first" -> GP4
    - "Setup" -> GP5
-   - "Test LEDs" -> GP6
+   - "Blink LEDs" -> GP6
    - "Power" -> GP7. Closed (to GND) = OFF: the firmware turns off the screen and all LEDs
      and ignores inputs, so the station appears off. The Pico keeps running.
 - Power stage:

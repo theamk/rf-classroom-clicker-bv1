@@ -46,7 +46,7 @@ void setup_screen_render(const setup_state_t *s, uint64_t now_us) {
         screen_put(ITEM_USER0 + i, col, 2 + 2 * (i % 8), CELL_COLS, cell, fg, bg);
     }
 
-    screen_put(ITEM_HINT, 1, 18, cols - 1, "Hold SETUP: assign, tap: exit", COLOR_GRAY, COLOR_BLACK);
+    screen_put(ITEM_HINT, 1, 18, cols - 1, "BLINK: assign, SETUP: exit", COLOR_GRAY, COLOR_BLACK);
 
     char last[48];
     if (s->have_last) {

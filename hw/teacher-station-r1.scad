@@ -108,7 +108,7 @@ CTL_Y = (TFT_Y - CTL_H) / 2;  // centered in the space below the screen
 // and 6, so they are centered on row 4, half a hole higher.
 CTL_PARTS = [
     ["slide", 1, "POWER", 4],
-    ["btn12", 5, "LED TEST", 3.5],
+    ["btn12", 5, "BLINK LEDS", 3.5],
     ["btn12p", 11, "SETUP", 3.5],
     ["btn12", 16, "CLEAR FIRST", 3.5],
     ["btn12", 22, "CLEAR ALL", 3.5],
