@@ -12,10 +12,14 @@
 // run off from the center. When the blink finishes (button released, or
 // run-off done), it acts as "Clear all".
 //
-// POWER switch: when it connects GP7 to GND, the station appears off: the
-// TFT and its backlight are off, LEDs are dark, and buttons and remotes are
-// ignored. Turning it back on starts fresh in normal mode (unsaved setup
-// changes are discarded, answers cleared). The Pico itself keeps running.
+// POWER switch: it disconnects the battery; its output is sensed by the ADC
+// (see battery_logic.h). Without USB, switching off removes all power. With
+// USB plugged in, the Pico keeps running, so the station pretends to be off:
+// the TFT and its backlight are off, LEDs are dark (they are unpowered
+// anyway), and buttons and remotes are ignored. Turning it back on starts
+// fresh in normal mode (unsaved setup changes are discarded, answers
+// cleared). The title bar shows the battery level, and the status line warns
+// when it is low.
 //
 // Buttons can also be simulated over USB serial:
 //   c  Clear all     f  Clear first     s  Setup (short)     l  Setup (long)
@@ -28,6 +32,7 @@
 //   IGNORED unknown remote id=0x716d6 / IGNORED user=05 btn=0x6
 //   CLEAR all / CLEAR first user=05
 //   MODE setup / MODE normal / MASK on / MASK off / POWER on / POWER off
+//   BATTERY 3.85V 62% usb=1 (every 10 s)
 //   SETUP <result> / CONFIG <status> / BLINK start / BLINK runoff / BLINK done
 //   LEDTEST start / LEDTEST done
 
@@ -36,6 +41,8 @@
 
 #include "answers.h"
 #include "answers_screen.h"
+#include "battery.h"
+#include "battery_logic.h"
 #include "buttons.h"
 #include "config_flash.h"
 #include "ev1527.h"
@@ -55,10 +62,9 @@
 
 typedef enum { MODE_NORMAL, MODE_SETUP } app_mode_t;
 
-typedef enum { BTN_POWER, BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, BTN_BLINK, NUM_BUTTONS } button_id_t;
+typedef enum { BTN_MASK, BTN_CLEAR_ALL, BTN_CLEAR_FIRST, BTN_SETUP, BTN_BLINK, NUM_BUTTONS } button_id_t;
 
 static const uint button_pins[NUM_BUTTONS] = {
-    [BTN_POWER] = PIN_SW_POWER,
     [BTN_MASK] = PIN_BTN_MASK_ANSWERS,
     [BTN_CLEAR_ALL] = PIN_BTN_CLEAR_ALL,
     [BTN_CLEAR_FIRST] = PIN_BTN_CLEAR_FIRST,
@@ -72,6 +78,7 @@ static setup_state_t setup;        // working copy while in setup mode
 static answers_t answers;
 static bool mask;
 static bool power_on = true;
+static battery_t battery;
 static bool led_test_active;
 static blink_t blink;
 static bool blink_key_held;  // serial simulation of holding "Blink LEDs"
@@ -249,12 +256,6 @@ static void handle_blink_button(unsigned events) {
 }
 
 static void handle_button(button_id_t id, unsigned events) {
-    if (id == BTN_POWER) {
-        if (events & (BUTTON_PRESS | BUTTON_RELEASE)) {
-            set_power(!buttons[BTN_POWER].pressed);
-        }
-        return;
-    }
     if (!power_on) {
         return;
     }
@@ -356,6 +357,22 @@ static int count_users(void) {
     return n;
 }
 
+#define BATTERY_LOG_US 10000000u
+
+static void battery_poll(uint64_t now) {
+    static uint64_t last_log_us;
+    if (battery_update(&battery, battery_hw_read_mv())) {
+        set_power(battery.on);
+    }
+    if (BATTERY_SENSE && now - last_log_us >= BATTERY_LOG_US) {
+        battery_info_t info;
+        battery_info(&battery, battery_hw_usb_present(), &info);
+        printf("BATTERY %lu.%02luV %d%% usb=%d\n", (unsigned long)(info.mv / 1000),
+               (unsigned long)(info.mv % 1000 / 10), info.percent, info.usb);
+        last_log_us = now;
+    }
+}
+
 int main(void) {
     stdio_init_all();
 
@@ -365,11 +382,13 @@ int main(void) {
     bool loaded = config_load(users);
     answers_clear_all(&answers, time_us_64());
     buttons_init();
+    battery_hw_init();
+    battery_init(&battery, battery_hw_read_mv());
     radio_init(on_press);
     leds_init();
     ili9341_init();
     screen_reset(ANSWERS_SCREEN_FONT);
-    if (buttons[BTN_POWER].pressed) {
+    if (!battery.on) {
         set_power(false);
     }
 
@@ -385,6 +404,7 @@ int main(void) {
         was_connected = connected;
 
         radio_poll();
+        battery_poll(time_us_64());
         buttons_poll();
         serial_poll();
         if (!power_on) {
@@ -398,7 +418,9 @@ int main(void) {
             if (mode == MODE_SETUP) {
                 setup_screen_render(&setup, now);
             } else {
-                answers_screen_render(&answers, users, mask, now);
+                battery_info_t info;
+                battery_info(&battery, battery_hw_usb_present(), &info);
+                answers_screen_render(&answers, users, mask, BATTERY_SENSE ? &info : NULL, now);
             }
             update_leds(now);
             last_render_us = now;

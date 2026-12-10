@@ -82,7 +82,7 @@ front (`CTL_PARTS`):
 
 | Holes | Control     | Part                                       | Wiring                 |
 |-------|-------------|--------------------------------------------|------------------------|
-| 1     | POWER       | SS12D10 slide switch                       | GP7 to GND (on = OFF)  |
+| 1     | POWER       | SS12D10 slide switch                       | battery switch, see Power |
 | 4-6   | BLINK LEDS  | 12x12 mm tactile button with cap           | GP6 to GND             |
 | 8     | (mounting)  |                                            |                        |
 | 10-12 | SETUP       | 12x12 mm tactile button, 6.5 mm plunger, no cap | GP5 to GND        |
@@ -123,10 +123,8 @@ front (`CTL_PARTS`):
   - 4.6 x 7.1 mm slots for the slide switch levers (lever plus travel, 0.3 mm clearance)
   - 12.2 mm round holes for the 11.5 mm button caps
   - a 7 mm round hole for the SETUP button's 6.5 mm plunger
-- POWER: for now the station runs from the Pico's USB port, and POWER is an ordinary input:
-  when it connects GP7 to GND, the firmware turns off the screen and all LEDs, so the station
-  appears off. Use the common pin and one outer pin; the slider position that closes them is
-  OFF. Once the station runs from a battery, the switch will disconnect the battery instead.
+- POWER disconnects the battery (see Power below). Use the common pin and one outer pin; the
+  slider position that connects them is ON.
 
 **Left side wall** (positions measured on the lid PCB, from its top edge and above its
 component face):
@@ -149,17 +147,20 @@ component face):
 | GP4  | CLEAR FIRST button (to GND) |
 | GP5  | SETUP button (to GND) |
 | GP6  | BLINK LEDS button (to GND) |
-| GP7  | POWER switch (to GND = off) |
-| GP14 | student-facing WS2812 strip DIN, via 74AHCT125 |
-| GP15 | teacher-facing WS2812 bars DIN, via 74AHCT125 |
+| GP14 | student-facing WS2812 strip DIN, via 74HCT00 |
+| GP15 | teacher-facing WS2812 bars DIN, via 74HCT00 |
 | GP17 | TFT CS |
 | GP18 | TFT SCK |
 | GP19 | TFT SDI/MOSI |
 | GP20 | TFT DC/RS |
 | GP21 | TFT RESET |
 | GP22 | TFT LED (backlight) |
+| GP26 | battery voltage after the POWER switch, via 1:1 divider |
+| GP24 | (on the Pico board) USB power present; used to show charging |
 | 3V3 (pin 36) | TFT VCC, SYN480R VCC |
-| VBUS (pin 40) | WS2812 strips and 74AHCT125 VCC |
+| VSYS (pin 39) | switched battery, via Schottky diode |
+| VBUS (pin 40) | TP4056 module IN+ |
+| GND | TP4056 module IN-/OUT- (system ground) |
 
 The firmware's pin definitions are in `src/pins.h`.
 
@@ -179,8 +180,14 @@ Details:
    - SCK -> GP18
    - LED -> GP22 (make sure board has transistor)
    - SDO/MISO -> no connect
-- WS2812 LED strip: two separate ones, buffered with 74AHCT125
-  - LEDs and 74AHCT125 are powered from VBUS (see power stage)
+- WS2812 LED strip: two separate ones, buffered with a 74HCT00
+  - Each strip uses two NAND gates in series (inputs of each gate tied together), so the
+    signal is not inverted; the four gates cover both strips.
+  - LEDs and 74HCT00 are powered from the switched battery (see power stage), so they are
+    unpowered when the station is off. The data lines idle low, so they don't back-feed them.
+  - The 74HCT00 is specified for 4.5-5.5V, so on battery (3.0-4.2V) it is out of spec, though
+    800kHz WS2812 data is slow for it. If it glitches on battery, drive the strips directly
+    from the Pico: at up to 4.2V, its 3.3V output meets the WS2812 input threshold.
   - Student-facing LED strip: at GP14, 16 LEDs, LED 1 = user 1
   - Teacher-facing LED strip: at GP15, two 8-LED bars chained: left bar (users 1-8), then
     right bar (users 9-16), each top to bottom
@@ -197,19 +204,42 @@ Details:
    - "Clear first" -> GP4
    - "Setup" -> GP5
    - "Blink LEDs" -> GP6
-   - "Power" -> GP7. Closed (to GND) = OFF: the firmware turns off the screen and all LEDs
-     and ignores inputs, so the station appears off. The Pico keeps running.
-- Power stage:
-   - Initial version is via USB port on Pi Pico
-     - In this mode, firmware limits max brightness to limit max current.
-     - LEDs and 74AHCT125 are powered from VBUS (USB 5V, Pico pin 40), the TFT from 3V3.
-       The Pico, screen and LEDs are always powered while USB is connected.
-     - Total LED current must stay within what the USB port provides (~0.5A); the firmware
-       brightness cap takes care of this. Each WS2812 draws ~1mA even when dark.
-     - LED bulk capacitor: 220-470uF across the LED supply, close to the strips.
-   - Later, we may switch to rechargeable Li-Ion battery.
-     - Then we'll need a switch and DC/DC boost for LEDs.
+- Power stage: 18650 Li-ion cell (unprotected), charged by a TP4056 + protection module
+  (DW01A + FS8205A), with the POWER switch after it:
+  ```
+  USB 5V (Pico VBUS, pin 40) --> TP4056 IN+       OUT+ --> POWER switch --> switched battery
+  GND -------------------------> TP4056 IN-       OUT- = system ground
+  cell + --> B+, cell - --> B- (B- connects to nothing else!)
 
+  switched battery --> WS2812 strips + 74HCT00 VCC (3.0-4.2V)
+                   --> Schottky diode --> Pico VSYS (pin 39)
+                   --> 100k --+-- 100k --> GND
+                              +--> GP26, 100nF to GND
+  ```
+   - The module's protection switches the cell's negative side, so system ground must be the
+     module's OUT- (on these modules IN- and OUT- are connected), never B-. It disconnects
+     the cell below ~2.4V, deep enough to wear it, so the firmware warns well before that.
+   - Charge current: replace the module's R_PROG (1.2k = 1A) with 3k for ~400mA, so charging
+     plus the station stays within a USB port's 500mA.
+   - With USB plugged in, the Pico is powered through its on-board VBUS diode no matter where
+     the switch is. When the switch is off, GP26 reads 0V and the firmware pretends to be
+     off: screen and backlight off, inputs ignored; the LEDs are unpowered anyway. Without
+     USB, switching off removes all power.
+   - The firmware shows the battery level in the title bar ("85%", or "85+" while USB power is
+     present), shows "Battery low" below 3.45V and "Charge battery now!" (with a red title bar)
+     below 3.3V. While charging, the reading is the charging voltage, so the level reads high.
+     Build with -D BATTERY_SENSE=0 if the divider is not wired: GP26 would otherwise float and
+     switch the station on and off randomly.
+   - The TP4056 is not a "power path" charger: while the station runs from USB, its load on
+     the cell keeps the charger from detecting the end of charge, so the cell is held at
+     4.2V. Optional fix (load sharing): a P-channel MOSFET from OUT+ to the switch, gate to
+     VBUS with 100k to ground, and a Schottky diode from VBUS to the switch. With USB present
+     the station then runs from USB and the cell charges normally.
+   - Everything flows through the POWER switch (SS12D10, typically rated 0.5A); the firmware's
+     LED current limit (300mA) keeps the total under that.
+   - LED bulk capacitor: 220-470uF across the LED supply, close to the strips.
+   - On battery, the LEDs run at 3.0-4.2V; below ~3.6V blue and white get dimmer. A 5V boost
+     converter for the LEDs would fix that, if needed.
 
 ### Space budget
 
@@ -225,5 +255,7 @@ Details:
 
 ### Open items
 
+- 18650 battery holder (about 77 x 21 x 20 mm) and TP4056 module: placement on the lid PCB
+  and any enclosure features for them not designed yet.
 - Student-facing LED strip: placement and mounting not designed yet (the station only has the
   cable exit for it).

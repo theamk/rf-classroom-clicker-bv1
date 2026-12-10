@@ -32,7 +32,8 @@ static void format_elapsed(char *buf, size_t len, uint64_t us) {
     }
 }
 
-void answers_screen_render(const answers_t *a, const uint32_t users[NUM_USERS], bool mask, uint64_t now_us) {
+void answers_screen_render(const answers_t *a, const uint32_t users[NUM_USERS], bool mask,
+                           const battery_info_t *battery, uint64_t now_us) {
     static const char letters[] = {'A', 'B', 'C'};
     static const uint16_t colors[] = {COLOR_ANSWER_A, COLOR_ANSWER_B, COLOR_ANSWER_C};
     int cols = screen_cols();
@@ -45,10 +46,19 @@ void answers_screen_render(const answers_t *a, const uint32_t users[NUM_USERS], 
     }
 
     uint32_t secs = (uint32_t)((now_us - a->start_us) / 1000000);
+    char batt[16] = "";
+    if (battery) {
+        int pct = battery->percent > 99 ? 99 : battery->percent;
+        snprintf(batt, sizeof batt, "%2d%c", pct, battery->usb ? '+' : '%');
+    }
     char title[48];
-    snprintf(title, sizeof title, "%s %2d/%-2d     %2lu:%02lu", mask ? "MASK" : "SHOW", n, assigned,
+    snprintf(title, sizeof title, "%s %2d/%-2d %3s %2lu:%02lu", mask ? "MASK" : "SHOW", n, assigned, batt,
              (unsigned long)(secs / 60 % 100), (unsigned long)(secs % 60));
-    screen_title(title, COLOR_WHITE, mask ? COLOR_GRAY : COLOR_NAVY, now_us);
+    uint16_t title_bg = mask ? COLOR_GRAY : COLOR_NAVY;
+    if (battery && battery->critical) {
+        title_bg = COLOR_RED;
+    }
+    screen_title(title, COLOR_WHITE, title_bg, now_us);
 
     for (int p = 0; p < NUM_USERS; p++) {
         char cell[32] = "";
@@ -64,7 +74,11 @@ void answers_screen_render(const answers_t *a, const uint32_t users[NUM_USERS], 
         screen_put(ITEM_CELL0 + p, col, FIRST_ROW + p % 8, CELL_COLS, cell, fg, COLOR_BLACK);
     }
 
-    if (assigned == 0) {
+    if (battery && battery->critical) {
+        screen_put(ITEM_STATUS, 0, STATUS_ROW, cols, "Charge battery now!", COLOR_RED, COLOR_BLACK);
+    } else if (battery && battery->low) {
+        screen_put(ITEM_STATUS, 0, STATUS_ROW, cols, "Battery low", COLOR_YELLOW, COLOR_BLACK);
+    } else if (assigned == 0) {
         screen_put(ITEM_STATUS, 0, STATUS_ROW, cols, "0 remotes: use SETUP", COLOR_YELLOW, COLOR_BLACK);
     } else {
         screen_put(ITEM_STATUS, 0, STATUS_ROW, cols, status, status_color, COLOR_BLACK);
